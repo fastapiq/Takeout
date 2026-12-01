@@ -26,6 +26,8 @@ if __name__ == "__main__":
         db.create_all()
 
     want = int(os.environ.get("PORT", 5000))
+    # 默认单进程运行：开着 reloader 时子进程会重新选端口，导致窗口打印的地址和实际监听不一致
+    use_reloader = os.environ.get("RELOAD") == "1"
     port = pick_port(want)
     base = f"http://127.0.0.1:{port}"
 
@@ -36,6 +38,8 @@ if __name__ == "__main__":
     print(f"  学生端 {base}/student/   商家端 {base}/merchant/")
     print(f"  骑手端 {base}/rider/     后台   {base}/admin/")
     print("演示账号密码统一 123456，Ctrl+C 停止服务")
+    if not use_reloader:
+        print("（改完代码需手动重启；需要热重载请设置环境变量 RELOAD=1）")
     print("=" * 60)
 
-    app.run(host="0.0.0.0", port=port, debug=True)
+    app.run(host="0.0.0.0", port=port, debug=True, use_reloader=use_reloader)

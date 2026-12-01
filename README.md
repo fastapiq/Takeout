@@ -10,7 +10,7 @@ Flask + MySQL + 三端 H5 + 运营后台，一套代码跑通「点单 → 支�
 ![Flask](https://img.shields.io/badge/Flask-3.0.3-000000?logo=flask&logoColor=white)
 ![MySQL](https://img.shields.io/badge/MySQL-8.0-4479A1?logo=mysql&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-green)
-![Tests](https://img.shields.io/badge/tests-31%20passed-brightgreen)
+![Tests](https://img.shields.io/badge/tests-passing-brightgreen)
 
 [功能特性](#功能特性) · [快速开始](#快速开始) · [设计要点](#设计要点) · [接口一览](#接口一览) · [Roadmap](#roadmap)
 
@@ -300,7 +300,9 @@ campus-food/
 python tests/test_smoke.py
 ```
 
-31 项断言串起完整链路：登录 → 加购 → 下单（库存预占）→ 支付 → 重复回调幂等 → 商家接单 → 出餐 → 自动打包 → 骑手接单 → 批量取餐 → 取餐码校验（错误码被拒）→ 签收 → 超楼层/超限购拦截 → 后台六页可达 → 调度参数保存 → 人工退款。
+30 余项断言串起完整链路：登录 → 加购 → 下单（库存预占）→ 支付 → 重复回调幂等 → 商家接单 → 出餐 → 自动打包 → 骑手接单 → 批量取餐 → 取餐码校验（错误码被拒）→ 签收 → 超楼层/超限购拦截 → 后台六页可达 → 调度参数保存 → 人工退款 → 定时任务在无请求上下文下正常运行。
+
+最后一项专门覆盖定时任务：`log_action` 在后台线程里没有请求上下文，曾因此在每次轮询时抛 `RuntimeError`，现在已加 `has_request_context()` 兜底，并由这条断言守住。
 
 ## 已知限制
 

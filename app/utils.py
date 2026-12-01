@@ -6,7 +6,7 @@ import string
 from datetime import datetime
 
 from cryptography.fernet import Fernet
-from flask import current_app, g, jsonify, redirect, request, session, url_for
+from flask import current_app, g, has_request_context, jsonify, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from .models import Notification, OperationLog, SysConfig, User, db
@@ -83,6 +83,9 @@ def current_user():
     return db.session.get(User, uid) if uid else None
 
 
+ROLE_NAMES = {"student": "学生", "merchant": "商家", "rider": "骑手", "admin": "运营"}
+
+
 def login_required(*roles):
     def decorator(fn):
         @functools.wraps(fn)
@@ -95,7 +98,10 @@ def login_required(*roles):
             if roles and user.role not in roles:
                 if request.path.startswith("/api/"):
                     return jsonify({"code": 403, "message": "无权访问"}), 403
-                return "无权访问该页面", 403
+                need = "、".join(ROLE_NAMES.get(r, r) for r in roles)
+                have = ROLE_NAMES.get(user.role, user.role)
+                message = f"当前登录的是{have}账号，这个页面需要{need}账号，请退出后换号登录。"
+                return render_template("error.html", code=403, message=message), 403
             return fn(*args, **kwargs)
 
         return wrapper
@@ -136,7 +142,9 @@ def get_config_int(key):
 
 # ---------------------------------------------------------------- 日志 & 通知
 def log_action(action, target="", detail="", actor=None):
-    actor = actor or current_user()
+    """写操作日志。定时任务里没有请求上下文，此时按「系统」记录。"""
+    if actor is None and has_request_context():
+        actor = current_user()
     db.session.add(
         OperationLog(
             actor_id=actor.id if actor else None,

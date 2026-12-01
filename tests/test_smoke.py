@@ -159,6 +159,40 @@ def main():
             db.session.refresh(target)
             check("运营手动退款成功", target.status == "refunded")
 
+        # ---------------- 定时任务（无请求上下文）
+        print("\n[8] 定时任务")
+        from datetime import timedelta
+
+        from app.jobs import job_accept_timeout
+        from app.models import now
+
+        stale = Order(
+            order_no="SOTESTTIMEOUT0001",
+            user_id=target.user_id if target else 1,
+            shop_id=target.shop_id if target else 1,
+            status="paid",
+            delivery_type="room",
+            goods_amount=10,
+            delivery_fee=2,
+            total_amount=12,
+            pay_no="MOCKSTALE001",
+            created_at=now() - timedelta(minutes=30),
+            paid_at=now() - timedelta(minutes=30),
+        )
+        db.session.add(stale)
+        db.session.commit()
+        try:
+            job_accept_timeout(app)
+            db.session.refresh(stale)
+            check("超时未接单任务不报错", True)
+            check("超时订单被自动取消并退款", stale.status == "refunded", stale.status)
+            check("自动取消写入系统日志", stale.cancel_by == "system", stale.cancel_by)
+        except Exception as exc:  # noqa: BLE001
+            check("超时未接单任务不报错", False, repr(exc))
+        finally:
+            db.session.delete(stale)
+            db.session.commit()
+
     print("\n" + "=" * 46)
     print(f"通过 {len(PASS)} 项，失败 {len(FAIL)} 项")
     if FAIL:
