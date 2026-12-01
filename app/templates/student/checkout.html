@@ -1,0 +1,73 @@
+{% extends "base_mobile.html" %}
+{% block title %}确认订单 · 校园食刻{% endblock %}
+{% block header %}
+<header class="topbar">
+  <a class="back" href="{{ url_for('student.cart', type=delivery_type) }}">‹</a>
+  <div class="title">确认订单</div>
+</header>
+{% endblock %}
+{% block content %}
+{% if current_user.certify_status != 'approved' %}
+  <div class="flash warn">学号未认证，暂时无法下单。请先到「我的 → 学号认证」完成认证。</div>
+{% endif %}
+
+<form method="post" action="{{ url_for('student.orders_create') }}">
+  <input type="hidden" name="delivery_type" value="{{ delivery_type }}">
+  <input type="hidden" name="building_id" value="{{ building.id }}">
+
+  <div class="card">
+    <div class="row between">
+      <div class="strong">📍 配送地址</div>
+      <a class="muted" href="{{ url_for('student.addresses') }}">管理</a>
+    </div>
+    <div class="divider"></div>
+    <div class="strong">{{ building.name }} · {{ building.zone }}</div>
+    {% if delivery_type == 'room' %}
+      <div class="row" style="gap:10px;margin-top:10px;">
+        <label class="field grow" style="margin:0;">
+          <span>楼层（1–{{ building.floors }} 层）</span>
+          <input class="input" name="floor" type="number" min="1" max="{{ building.floors }}" value="{{ current_user.default_floor or 3 }}" required>
+        </label>
+        <label class="field grow" style="margin:0;">
+          <span>房间号</span>
+          <input class="input" name="room" placeholder="如 312" value="{{ current_user.default_room or '' }}" required>
+        </label>
+      </div>
+      <div class="muted" style="margin-top:8px;">地址来自楼栋枚举，不从自由文本读取，系统可直接按楼栋聚合订单</div>
+    {% else %}
+      <div class="muted" style="margin-top:6px;">自提点：{{ points[0].location if points else '本楼暂无可用自提点' }}</div>
+      {% if points %}<span class="tag amber">凭取餐码 {{ '••••' }} 取餐</span>{% endif %}
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <div class="strong" style="margin-bottom:8px;">🍱 {{ shop.name }}</div>
+    {% for it in items %}
+      <div class="od-item">
+        <span>{{ it.dish.name }} <span class="muted">×{{ it.qty }}</span></span>
+        <span>¥{{ it.subtotal|money }}</span>
+      </div>
+    {% endfor %}
+    <div class="divider"></div>
+    <div class="total-line"><span>商品金额</span><span>¥{{ quote.goods_amount|money }}</span></div>
+    <div class="total-line">
+      <span>配送费{% if delivery_type == 'pickup' %}<span class="tag green" style="margin-left:6px;">自提减免</span>{% endif %}</span>
+      <span>¥{{ quote.delivery_fee|money }}</span>
+    </div>
+    <div class="total-line"><span>预计送达</span><span>{{ quote.eta_minutes }} 分钟</span></div>
+    <div class="total-line big"><span>合计</span><span class="price">{{ quote.total_amount|money }}</span></div>
+  </div>
+
+  <div class="card">
+    <label class="field" style="margin:0;">
+      <span>订单备注</span>
+      <input class="input" name="remark" placeholder="如：少辣、不要香菜、放自提点 1 号柜">
+    </label>
+  </div>
+
+  <button class="btn block" type="submit" {{ 'disabled' if current_user.certify_status != 'approved' }}>
+    提交订单 · 应付 ¥{{ quote.total_amount|money }}
+  </button>
+  <div class="muted" style="text-align:center;margin-top:10px;">下单后需在 15 分钟内完成支付，超时自动释放库存</div>
+</form>
+{% endblock %}

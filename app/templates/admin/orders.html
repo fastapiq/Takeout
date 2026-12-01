@@ -1,0 +1,67 @@
+{% extends "base_admin.html" %}
+{% block title %}订单监控 · 校园食刻{% endblock %}
+{% block page_title %}订单监控{% endblock %}
+{% block page_desc %}实时看板 · 超时预警 · 强制改派 · 手动退款{% endblock %}
+{% block head_actions %}
+  <form method="get" class="row" style="gap:6px;">
+    <input class="input" name="q" value="{{ q }}" placeholder="订单号" style="width:180px;padding:6px 10px;">
+    <select class="select" name="status" style="width:130px;padding:6px 10px;" onchange="this.form.submit()">
+      <option value="all" {{ 'selected' if status == 'all' }}>全部状态</option>
+      <option value="paid" {{ 'selected' if status == 'paid' }}>待接单</option>
+      <option value="accepted" {{ 'selected' if status == 'accepted' }}>已接单</option>
+      <option value="ready" {{ 'selected' if status == 'ready' }}>待取餐</option>
+      <option value="delivering" {{ 'selected' if status == 'delivering' }}>配送中</option>
+      <option value="signed" {{ 'selected' if status == 'signed' }}>已签收</option>
+      <option value="cancelled" {{ 'selected' if status == 'cancelled' }}>已取消</option>
+      <option value="refunded" {{ 'selected' if status == 'refunded' }}>已退款</option>
+    </select>
+    <button class="btn sm" type="submit">筛选</button>
+  </form>
+{% endblock %}
+{% block content %}
+<div class="panel">
+  <table class="data">
+    <thead>
+      <tr><th>订单号</th><th>用户</th><th>档口</th><th>楼栋/地址</th><th>金额</th><th>状态</th><th>骑手</th><th>下单</th><th>操作</th></tr>
+    </thead>
+    <tbody>
+    {% for o in orders %}
+      <tr>
+        <td>{{ o.order_no }}<div class="muted">{{ '自提' if o.delivery_type == 'pickup' else '房间' }}</div></td>
+        <td>{{ o.user.name }}</td>
+        <td>{{ o.shop.name }}</td>
+        <td>{{ o.building.name if o.building }}{% if o.floor %} {{ o.floor }}层 {{ o.room }}{% endif %}</td>
+        <td class="price">{{ o.total_amount|money }}</td>
+        <td>
+          <span class="tag {{ 'green' if o.status == 'signed' else 'red' if o.status in ['cancelled','refunded'] else 'amber' }}">{{ o.status_text }}</span>
+          {% if o.is_late %}<span class="tag red">超时</span>{% endif %}
+        </td>
+        <td>{{ o.rider.name if o.rider else '—' }}</td>
+        <td class="muted">{{ o.created_at|dt('%m-%d %H:%M') }}</td>
+        <td>
+          <div class="actions">
+            {% if o.status in ['paid','accepted','ready','delivering'] %}
+            <form method="post" action="{{ url_for('admin.order_reassign', order_id=o.id) }}" class="row" style="gap:4px;">
+              <select class="select" name="rider_id" style="padding:4px 6px;font-size:12px;width:96px;">
+                {% for r in riders %}<option value="{{ r.id }}">{{ r.name }}</option>{% endfor %}
+              </select>
+              <button class="btn sm ghost" type="submit">改派</button>
+            </form>
+            {% endif %}
+            {% if o.pay_no and o.status not in ['refunded'] %}
+            <form method="post" action="{{ url_for('admin.order_refund', order_id=o.id) }}" data-confirm="确认对该订单手动退款？">
+              <input type="hidden" name="reason" value="运营手动退款">
+              <button class="btn sm danger" type="submit">退款</button>
+            </form>
+            {% endif %}
+            <a class="btn sm ghost" href="{{ url_for('admin.after_sale') }}">工单</a>
+          </div>
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="9" class="muted">无匹配订单</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

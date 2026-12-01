@@ -1,0 +1,80 @@
+{% extends "base_mobile.html" %}
+{% block title %}{{ shop.name }} · 校园食刻{% endblock %}
+{% block header %}
+<header class="topbar">
+  <a class="back" href="{{ url_for('student.index', building_id=building.id) }}">‹</a>
+  <div class="title ellipsis">{{ shop.name }}</div>
+  {% if not open %}<span class="tag gray">已打烊</span>{% endif %}
+</header>
+{% endblock %}
+{% block content %}
+<div class="shop-head">
+  <div class="row" style="gap:12px;">
+    <div class="shop-logo" style="width:58px;height:58px;font-size:28px;">{{ shop.emoji }}</div>
+    <div class="grow">
+      <div class="strong" style="font-size:16px;">{{ shop.name }}</div>
+      <div class="muted">{{ shop.notice }}</div>
+      <div class="shop-meta">
+        <span class="tag">起送 ¥{{ scope.min_price|money }}</span>
+        <span class="tag gray">{{ '自提免配送费' if True else '' }}</span>
+        <span class="tag blue">约 {{ scope.eta_minutes }} 分钟</span>
+      </div>
+    </div>
+  </div>
+  <div class="divider"></div>
+  <div class="row between muted">
+    <span>送至 {{ building.name }} · {{ building.zone }}</span>
+    <span>{{ shop.open_time }}–{{ shop.close_time }}</span>
+  </div>
+</div>
+
+<div class="card" style="padding:6px 14px;">
+  {% for d in dishes %}
+  <div class="dish-row">
+    <div class="dish-thumb">{{ d.emoji }}</div>
+    <div class="grow">
+      <div class="row between">
+        <div class="strong">{{ d.name }}</div>
+        {% if d.sold_out %}<span class="tag gray">售罄</span>{% endif %}
+      </div>
+      <div class="muted">{{ d.spec }} · 限购 {{ d.limit_per_order }} 份 · 库存 {{ d.stock }}</div>
+      <div class="row between" style="margin-top:6px;">
+        <div class="price" style="font-size:16px;">{{ d.price|money }}</div>
+        {% if d.sold_out %}
+          <span class="muted">补货中</span>
+        {% else %}
+          <div class="stepper">
+            {% if my_items.get(d.id|string) %}
+            <form method="post" action="{{ url_for('student.cart_set') }}">
+              <input type="hidden" name="dish_id" value="{{ d.id }}">
+              <input type="hidden" name="qty" value="{{ my_items[d.id|string] - 1 }}">
+              <button type="submit">−</button>
+            </form>
+            <span class="num">{{ my_items[d.id|string] }}</span>
+            {% endif %}
+            <button type="button" data-add-cart="{{ d.id }}">＋</button>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+{% set ns = namespace(total=0, count=0) %}
+{% for d in dishes %}{% if my_items.get(d.id|string) %}{% set ns.total = ns.total + d.price * my_items[d.id|string] %}{% set ns.count = ns.count + my_items[d.id|string] %}{% endif %}{% endfor %}
+
+{% if ns.count %}
+<div class="cartbar" id="cart-bar">
+  <a class="inner" href="{{ url_for('student.cart') }}">
+    <span style="font-size:20px;">🛒</span>
+    <div class="grow">
+      <div style="font-weight:700;">¥{{ ns.total|money }} <span class="muted" style="color:#9aa3af;"> · 共 <span id="cart-count">{{ ns.count }}</span> 件</span></div>
+      <div class="muted" style="color:#8b93a1;">{{ '已满足起送价' if ns.total >= scope.min_price else '还差 ¥' ~ (scope.min_price - ns.total)|money ~ ' 起送' }}</div>
+    </div>
+    <span class="btn sm" style="background:var(--brand);">去结算</span>
+  </a>
+</div>
+{% endif %}
+{% endblock %}
+

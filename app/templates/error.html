@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ code }} · 校园食刻</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body>
+<div class="auth-wrap">
+  <div class="auth-card" style="text-align:center;">
+    <div style="font-size:40px;">{{ '🔍' if code == 404 else '⚠️' }}</div>
+    <h1 style="margin-top:8px;">{{ code }}</h1>
+    <p class="lead">{{ message }}</p>
+    <a class="btn block" href="javascript:history.back()">返回上一页</a>
+    <div class="foot"><a href="{{ url_for('index') }}">回到首页</a></div>
+  </div>
+</div>
+</body>
+</html>
+

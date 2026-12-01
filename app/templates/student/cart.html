@@ -1,0 +1,73 @@
+{% extends "base_mobile.html" %}
+{% block title %}购物车 · 校园食刻{% endblock %}
+{% block header %}
+<header class="topbar">
+  <a class="back" href="{{ url_for('student.shop_detail', shop_id=shop.id if shop else '#') }}">‹</a>
+  <div class="title">购物车</div>
+</header>
+{% endblock %}
+{% block content %}
+{% if not shop or not items %}
+  <div class="empty"><span class="icon">🛒</span>购物车还是空的<br><a class="btn sm" style="margin-top:12px;" href="{{ url_for('student.index') }}">去逛逛</a></div>
+{% else %}
+
+<div class="card">
+  <div class="row" style="gap:10px;">
+    <div class="shop-logo" style="width:40px;height:40px;font-size:20px;">{{ shop.emoji }}</div>
+    <div class="grow strong">{{ shop.name }}</div>
+    <a class="muted" href="{{ url_for('student.shop_detail', shop_id=shop.id) }}">加菜 ›</a>
+  </div>
+  <div class="divider"></div>
+  {% for it in items %}
+  <div class="row between" style="padding:8px 0;">
+    <div class="grow">
+      <div class="strong">{{ it.dish.emoji }} {{ it.dish.name }}</div>
+      <div class="muted">{{ it.dish.spec }}</div>
+    </div>
+    <div class="row" style="gap:10px;">
+      <span class="price">{{ it.subtotal|money }}</span>
+      <form method="post" action="{{ url_for('student.cart_set') }}" class="stepper">
+        <input type="hidden" name="dish_id" value="{{ it.dish.id }}">
+        <input type="hidden" name="qty" value="{{ it.qty - 1 }}">
+        <button type="submit">−</button>
+      </form>
+      <span class="num">{{ it.qty }}</span>
+      <form method="post" action="{{ url_for('student.cart_add') }}" class="stepper">
+        <input type="hidden" name="dish_id" value="{{ it.dish.id }}">
+        <input type="hidden" name="qty" value="1">
+        <button type="submit">＋</button>
+      </form>
+    </div>
+  </div>
+  {% endfor %}
+  <div class="divider"></div>
+  <div class="row between">
+    <span class="muted">商品小计</span>
+    <span class="price" style="font-size:16px;">{{ total|money }}</span>
+  </div>
+</div>
+
+<div class="card">
+  <div class="strong" style="margin-bottom:10px;">配送方式</div>
+  <div class="row" style="gap:10px;">
+    <a class="chip {{ 'active' if request.args.get('type','room') == 'room' }}" href="{{ url_for('student.cart', type='room') }}">🚪 送到房间门口</a>
+    <a class="chip {{ 'active' if request.args.get('type') == 'pickup' }}" href="{{ url_for('student.cart', type='pickup') }}">📦 楼栋自提点</a>
+  </div>
+  <div class="muted" style="margin-top:10px;line-height:1.8;">
+    {% if request.args.get('type') == 'pickup' %}
+    自提点：{{ points[0].location if points else '本楼暂无自提点' }} · 免配送费，凭 4 位取餐码取餐
+    {% else %}
+    送至 {{ building.name }} · {{ building.zone }} · 配送费 ¥{{ scope.delivery_fee|money if scope else '0.00' }}
+    {% endif %}
+  </div>
+</div>
+
+{% if scope and total < scope.min_price %}
+  <div class="flash warn">该楼栋起送价 ¥{{ scope.min_price|money }}，还差 ¥{{ (scope.min_price - total)|money }}</div>
+  <button class="btn block" disabled>未达起送价</button>
+{% else %}
+  <a class="btn block" href="{{ url_for('student.checkout', type=request.args.get('type','room')) }}">去结算</a>
+{% endif %}
+{% endif %}
+{% endblock %}
+

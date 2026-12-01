@@ -1,0 +1,94 @@
+{% extends "base_mobile.html" %}
+{% block title %}接单大厅 · 校园食刻{% endblock %}
+{% block header %}
+<header class="topbar">
+  <div class="title">接单大厅</div>
+  <a class="muted" href="{{ url_for('rider.shift') }}">班次/楼栋 ›</a>
+</header>
+{% endblock %}
+{% block content %}
+<div class="hero" style="padding:14px 16px;">
+  <div class="row between">
+    <div>
+      <div class="greet">{{ '当前班次生效中' if shift else '未在班次时段' }}</div>
+      <h1 style="font-size:20px;">{{ '可以接单' if shift else '请先报名班次' }}</h1>
+    </div>
+    <div style="text-align:right;">
+      <div class="muted" style="color:#fff;opacity:.85;">今日预估收入</div>
+      <div style="font-size:22px;font-weight:700;">¥{{ today_income|money }}</div>
+    </div>
+  </div>
+  <div style="font-size:12px;opacity:.9;margin-top:6px;">
+    负责楼栋：{% for b in scopes %}{{ b }}{% if not loop.last %}、{% endif %}{% else %}未绑定{% endfor %}
+    {% if shift %} · 班次 {{ shift.start_time }}–{{ shift.end_time }}{% endif %}
+  </div>
+</div>
+
+<div class="row between" style="margin-bottom:8px;">
+  <div class="strong">本楼可接波次（{{ tasks|length }}）</div>
+  
+</div>
+
+{% if not tasks %}
+<div class="empty" style="padding:26px 0;"><span class="icon">🛵</span>暂时没有可接的波次<br><span class="muted">同楼订单出餐后会自动打包</span></div>
+{% endif %}
+
+{% for t in tasks %}
+<div class="card">
+  <div class="row between">
+    <div class="row" style="gap:8px;">
+      <span style="font-size:20px;">🏢</span>
+      <div>
+        <div class="strong">{{ t.building.name }} · 一趟 {{ t.order_count }} 单</div>
+        <div class="muted">{{ t.task_no }} · 波次 {{ t.wave }} · {{ (t.created_at)|ago }}</div>
+      </div>
+    </div>
+    <div style="text-align:right;">
+      <div class="price" style="font-size:17px;">{{ t.income|money }}</div>
+      <div class="muted">{{ t.distance_km }} km</div>
+    </div>
+  </div>
+  <div class="row wrap" style="gap:6px;margin:10px 0;">
+    {% for o in t.orders[:5] %}
+      <span class="tag gray">{{ o.floor }}层 {{ o.room or '自提' }}</span>
+    {% endfor %}
+  </div>
+  <form method="post" action="{{ url_for('rider.accept', task_no=t.task_no) }}">
+    <button class="btn block sm" type="submit">接这一趟（{{ t.order_count }} 单）</button>
+  </form>
+</div>
+{% endfor %}
+
+{% if other %}
+<div class="card">
+  <div class="strong" style="margin-bottom:6px;">其他楼栋（超出你的范围）</div>
+  {% for t in other %}
+  <div class="row between" style="padding:7px 0;border-bottom:1px solid var(--line);">
+    <div>
+      <div style="font-size:13px;">{{ t.building.name }} · {{ t.order_count }} 单</div>
+      <div class="muted">{{ t.task_no }}</div>
+    </div>
+    <span class="tag gray">不可接</span>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<div class="card tight">
+  <div class="muted" style="line-height:1.9;">
+    · 一班次绑定 1—2 栋楼，系统把同楼订单打包成一趟<br>
+    · 单趟目标 ≥ 4 单，超出楼栋范围不可接单<br>
+    · 收入 = 单均 {{ 2.5 }} 元 × 单数 + 爆单时段补贴
+  </div>
+</div>
+{% endblock %}
+
+{% block tabbar %}
+<nav class="tabbar">
+  <a class="active" href="{{ url_for('rider.hall') }}"><span class="ico">📢</span>大厅</a>
+  <a href="{{ url_for('rider.tasks') }}"><span class="ico">📦</span>任务</a>
+  <a href="{{ url_for('rider.income') }}"><span class="ico">💰</span>收入</a>
+  <a href="{{ url_for('rider.shift') }}"><span class="ico">🗓</span>班次</a>
+</nav>
+{% endblock %}
+

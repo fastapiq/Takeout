@@ -1,0 +1,113 @@
+{% extends "base_mobile.html" %}
+{% block title %}订单详情 · 校园食刻{% endblock %}
+{% block header %}
+<header class="topbar">
+  <a class="back" href="{{ url_for('student.orders') }}">‹</a>
+  <div class="title">订单详情</div>
+</header>
+{% endblock %}
+{% block content %}
+{% if request.args.get('paid') %}
+<div class="flash success">支付成功，已通知商家接单</div>
+{% endif %}
+
+<div class="status-hero" data-poll-order="{{ order.order_no }}">
+  <div class="s" id="live-status" data-status="{{ order.status }}">{{ order.status_text }}</div>
+  <div class="d">
+    {% if order.status == 'pending_pay' %}请在 15 分钟内完成支付
+    {% elif order.status == 'paid' %}等待商家接单，超 5 分钟将自动取消并退款
+    {% elif order.status == 'accepted' %}商家备餐中，预计 {{ order.eta_minutes }} 分钟送达
+    {% elif order.status == 'ready' %}餐品已出餐，等待骑手取餐
+    {% elif order.status == 'delivering' %}骑手 {{ order.rider.name if order.rider else '--' }} 配送中，取餐码 {{ order.pickup_code }}
+    {% elif order.status == 'signed' %}已签收 · {{ order.signed_way or '' }}，感谢使用
+    {% elif order.status == 'cancelled' %}{{ order.cancel_reason }}
+    {% elif order.status == 'refunded' %}退款处理中，1—3 个工作日到账
+    {% endif %}
+  </div>
+  {% if order.expect_at and order.status in ['paid','accepted','ready','delivering'] %}
+  <div class="d" style="margin-top:6px;">预计送达 {{ order.expect_at|dt('%H:%M') }}{% if order.is_late %} · 已超时{% endif %}</div>
+  {% endif %}
+</div>
+
+{% if order.status in ['paid','accepted','ready','delivering','signed'] %}
+<div class="card">
+  <div class="strong" style="margin-bottom:12px;">履约进度</div>
+  <div class="timeline">
+    <div class="tl-item done">支付成功 · {{ order.paid_at|dt }}</div>
+    <div class="tl-item {{ 'done' if order.accepted_at }}">商家接单{% if order.accepted_at %} · {{ order.accepted_at|dt }}{% endif %}</div>
+    <div class="tl-item {{ 'done' if order.ready_at }}">餐品出餐{% if order.ready_at %} · {{ order.ready_at|dt }}{% endif %}</div>
+    <div class="tl-item {{ 'done' if order.picked_at }}">骑手取餐{% if order.picked_at %} · {{ order.picked_at|dt }}{% endif %}</div>
+    <div class="tl-item {{ 'done' if order.signed_at }}">送达签收{% if order.signed_at %} · {{ order.signed_at|dt }}{% endif %}</div>
+  </div>
+</div>
+{% endif %}
+
+<div class="card">
+  <div class="row between">
+    <div class="row" style="gap:8px;"><span style="font-size:19px;">{{ order.shop.emoji }}</span><span class="strong">{{ order.shop.name }}</span></div>
+    <span class="muted">{{ order.created_at|dt }}</span>
+  </div>
+  <div class="divider"></div>
+  {% for it in order.items %}
+  <div class="od-item"><span>{{ it.name }} <span class="muted">×{{ it.qty }}</span></span><span>¥{{ it.subtotal|money }}</span></div>
+  {% endfor %}
+  <div class="divider"></div>
+  <div class="total-line"><span>配送费</span><span>¥{{ order.delivery_fee|money }}</span></div>
+  <div class="total-line big"><span>实付</span><span class="price">{{ order.total_amount|money }}</span></div>
+</div>
+
+<div class="card">
+  <div class="row between"><span class="muted">配送地址</span><span>{{ order.building.name }}{% if order.delivery_type == 'room' %} {{ order.floor }} 层 {{ order.room }}{% else %} · 楼栋自提点{% endif %}</span></div>
+  <div class="row between" style="margin-top:6px;"><span class="muted">取餐码</span><span class="strong" style="letter-spacing:2px;">{{ order.pickup_code }}</span></div>
+  {% if order.remark %}<div class="row between" style="margin-top:6px;"><span class="muted">备注</span><span>{{ order.remark }}</span></div>{% endif %}
+  <div class="row between" style="margin-top:6px;"><span class="muted">订单号</span><span class="muted">{{ order.order_no }}</span></div>
+  {% if order.pay_no %}<div class="row between" style="margin-top:6px;"><span class="muted">支付流水</span><span class="muted">{{ order.pay_no }}</span></div>{% endif %}
+  {% if order.rider %}<div class="row between" style="margin-top:6px;"><span class="muted">配送骑手</span><span>{{ order.rider.name }}</span></div>{% endif %}
+</div>
+
+<div class="row" style="gap:10px;">
+  {% if order.status == 'pending_pay' %}
+    <a class="btn grow" href="{{ url_for('student.pay_page', order_no=order.order_no) }}">去支付</a>
+    <form method="post" action="{{ url_for('student.order_cancel', order_no=order.order_no) }}" class="grow" data-confirm="确认取消订单？">
+      <input type="hidden" name="reason" value="用户主动取消">
+      <button class="btn ghost block" type="submit">取消订单</button>
+    </form>
+  {% elif order.status == 'paid' %}
+    <form method="post" action="{{ url_for('student.order_cancel', order_no=order.order_no) }}" class="grow" data-confirm="商家接单前可无理由取消，确认？">
+      <input type="hidden" name="reason" value="用户下单后取消">
+      <button class="btn ghost block" type="submit">取消并退款</button>
+    </form>
+  {% elif order.status == 'delivering' %}
+    <form method="post" action="{{ url_for('student.order_confirm', order_no=order.order_no) }}" class="grow">
+      <button class="btn green block" type="submit">确认收货</button>
+    </form>
+  {% elif order.status == 'accepted' %}
+    <button class="btn ghost grow" disabled>商家备餐中</button>
+  {% endif %}
+</div>
+
+{% if order.status in ['accepted','signed','delivering'] %}
+<details class="card" style="margin-top:12px;">
+  <summary class="strong" style="cursor:pointer;">申请售后 / 送达争议</summary>
+  <form method="post" action="{{ url_for('student.order_after_sale', order_no=order.order_no) }}" style="margin-top:10px;">
+    <label class="field">
+      <span>类型</span>
+      <select class="select" name="type">
+        <option value="refund">退款</option>
+        <option value="dispute">送达争议</option>
+      </select>
+    </label>
+    <label class="field">
+      <span>说明</span>
+      <textarea class="input" name="reason" rows="3" placeholder="请描述问题，如餐品缺少、餐品与订单不符"></textarea>
+    </label>
+    <label class="field">
+      <span>凭证（照片编号或链接，选填）</span>
+      <input class="input" name="evidence" placeholder="如 user_photo_01.jpg">
+    </label>
+    <button class="btn block" type="submit">提交工单</button>
+    <div class="muted" style="margin-top:8px;">以取餐码与送达照片为凭证，运营在 2 小时内判定责任</div>
+  </form>
+</details>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,128 @@
+{% extends "base_admin.html" %}
+{% block title %}数据看板 · 校园食刻{% endblock %}
+{% block page_title %}数据看板{% endblock %}
+{% block page_desc %}单校区试点 · 今日实时{% endblock %}
+{% block head_actions %}
+  <a class="btn sm ghost" href="{{ url_for('admin.orders') }}">订单监控</a>
+  <a class="btn sm" href="{{ url_for('admin.dispatch') }}">调度配置</a>
+{% endblock %}
+{% block content %}
+<div class="stat-grid">
+  <div class="stat">
+    <div class="k">今日有效订单</div>
+    <div class="v">{{ stats.orders }}<small>单</small></div>
+    <div class="hint">目标：第 4 周日均 150 单</div>
+  </div>
+  <div class="stat">
+    <div class="k">今日 GMV</div>
+    <div class="v">¥{{ stats.gmv|money }}</div>
+    <div class="hint">含配送费，不含退款</div>
+  </div>
+  <div class="stat">
+    <div class="k">平台服务费</div>
+    <div class="v">¥{{ stats.service_fee|money }}</div>
+    <div class="hint">试点期可设免佣</div>
+  </div>
+  <div class="stat">
+    <div class="k">平均接单时长</div>
+    <div class="v">{{ stats.avg_accept }}<small>分</small></div>
+    <div class="hint">超 5 分钟自动取消</div>
+  </div>
+  <div class="stat">
+    <div class="k">平均出餐时长</div>
+    <div class="v">{{ stats.avg_ready }}<small>分</small></div>
+    <div class="hint">出餐拖慢会拉长履约</div>
+  </div>
+  <div class="stat">
+    <div class="k">取消率</div>
+    <div class="v">{{ stats.cancel_rate }}<small>%</small></div>
+    <div class="hint">目标 ≤ 5%</div>
+  </div>
+  <div class="stat">
+    <div class="k">7 日复购率</div>
+    <div class="v">{{ stats.repeat_rate }}<small>%</small></div>
+    <div class="hint">30 日目标 ≥ 40%</div>
+  </div>
+  <div class="stat">
+    <div class="k">自提点使用占比</div>
+    <div class="v">{{ stats.pickup_ratio }}<small>%</small></div>
+    <div class="hint">自提免配送费引导</div>
+  </div>
+</div>
+
+<div class="row" style="gap:16px;align-items:flex-start;">
+  <div class="panel" style="flex:1.2;">
+    <h3>履约时长分布<span class="h3-sub">今日已签收订单 · 目标平均 ≤25 分钟</span></h3>
+    {% set maxv = (buckets.values()|list|max) or 1 %}
+    <div class="bars">
+      {% for k, v in buckets.items() %}
+      <div class="bar">
+        <div class="val">{{ v }}</div>
+        <div class="col" style="height: {{ (v / maxv * 100)|round(0) }}%;"></div>
+        <div class="lbl">{{ k }} 分钟</div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="panel" style="flex:1;">
+    <h3>实时待处理<span class="h3-sub">异常需运营介入</span></h3>
+    <div class="row between" style="padding:9px 0;border-bottom:1px solid var(--line);">
+      <span>商家未接单</span><span class="tag {{ 'red' if unaccepted else 'gray' }}">{{ unaccepted|length }} 单</span>
+    </div>
+    <div class="row between" style="padding:9px 0;border-bottom:1px solid var(--line);">
+      <span>超时未送达</span><span class="tag {{ 'red' if late_orders else 'gray' }}">{{ late_orders|length }} 单</span>
+    </div>
+    <div class="row between" style="padding:9px 0;border-bottom:1px solid var(--line);">
+      <span>无人接波次</span><span class="tag {{ 'amber' if open_tasks else 'gray' }}">{{ open_tasks }} 个</span>
+    </div>
+    <div class="row between" style="padding:9px 0;border-bottom:1px solid var(--line);">
+      <span>待处理工单</span><span class="tag {{ 'amber' if pending_tickets else 'gray' }}">{{ pending_tickets }} 单</span>
+    </div>
+    <div class="row between" style="padding:9px 0;">
+      <span>待审核商家</span><span class="tag {{ 'blue' if pending_shops else 'gray' }}">{{ pending_shops }} 家</span>
+    </div>
+  </div>
+</div>
+
+<div class="panel">
+  <h3>超时预警<span class="h3-sub">超过预计送达时间仍在途</span></h3>
+  <table class="data">
+    <thead><tr><th>订单号</th><th>档口</th><th>状态</th><th>楼栋</th><th>预计送达</th><th>操作</th></tr></thead>
+    <tbody>
+    {% for o in late_orders %}
+      <tr>
+        <td>{{ o.order_no }}</td>
+        <td>{{ o.shop.name }}</td>
+        <td><span class="tag amber">{{ o.status_text }}</span></td>
+        <td>{{ o.building.name }} {{ o.floor }}层</td>
+        <td class="muted">{{ o.expect_at|dt('%H:%M') }}</td>
+        <td><a class="btn sm ghost" href="{{ url_for('admin.orders', q=o.order_no) }}">处理</a></td>
+      </tr>
+    {% else %}
+      <tr><td colspan="6" class="muted">暂无超时订单</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="panel">
+  <h3>最近订单</h3>
+  <table class="data">
+    <thead><tr><th>订单号</th><th>用户</th><th>档口</th><th>金额</th><th>状态</th><th>楼栋</th><th>时间</th></tr></thead>
+    <tbody>
+    {% for o in recent %}
+      <tr>
+        <td>{{ o.order_no }}</td>
+        <td>{{ o.user.name }}</td>
+        <td>{{ o.shop.name }}</td>
+        <td class="price">{{ o.total_amount|money }}</td>
+        <td>{{ o.status_text }}</td>
+        <td>{{ o.building.name if o.building }}</td>
+        <td class="muted">{{ o.created_at|dt }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

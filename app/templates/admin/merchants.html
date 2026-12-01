@@ -1,0 +1,64 @@
+{% extends "base_admin.html" %}
+{% block title %}商家管理 · 校园食刻{% endblock %}
+{% block page_title %}商家管理{% endblock %}
+{% block page_desc %}资质审核 · 营业状态 · 服务费配置 · 违规处理{% endblock %}
+{% block content %}
+<div class="panel">
+  <table class="data">
+    <thead>
+      <tr><th>档口</th><th>类型</th><th>资质</th><th>状态</th><th>营业时段</th><th>接单上限</th><th>费率</th><th>操作</th></tr>
+    </thead>
+    <tbody>
+    {% for s in shops %}
+      <tr>
+        <td><strong>{{ s.emoji }} {{ s.name }}</strong><div class="muted">店长 {{ s.owner.name if s.owner else '—' }}</div></td>
+        <td>{{ s.category }}</td>
+        <td class="muted">营业执照 {{ s.license_no or '—' }}<div>健康证 {{ s.health_no or '—' }}</div></td>
+        <td>
+          <span class="tag {{ 'green' if s.status == 'approved' else 'amber' if s.status == 'pending' else 'gray' }}">
+            {{ {'approved':'已开通','pending':'待审核','suspended':'已暂停','rejected':'未通过'}[s.status] }}
+          </span>
+        </td>
+        <td>{{ s.open_time }}–{{ s.close_time }}</td>
+        <td>{{ s.slot_limit }} 单/10min</td>
+        <td>{{ (s.fee_rate * 100)|round(1) }}%</td>
+        <td>
+          <div class="actions">
+            {% if s.status == 'pending' %}
+            <form method="post" action="{{ url_for('admin.merchant_review', shop_id=s.id) }}">
+              <input type="hidden" name="action" value="approve"><button class="btn sm green" type="submit">通过</button>
+            </form>
+            <form method="post" action="{{ url_for('admin.merchant_review', shop_id=s.id) }}">
+              <input type="hidden" name="action" value="reject"><button class="btn sm ghost" type="submit">驳回</button>
+            </form>
+            {% elif s.status == 'approved' %}
+            <form method="post" action="{{ url_for('admin.merchant_review', shop_id=s.id) }}" data-confirm="暂停该档口后用户端将不可下单，确认？">
+              <input type="hidden" name="action" value="suspend"><button class="btn sm danger" type="submit">暂停</button>
+            </form>
+            {% else %}
+            <form method="post" action="{{ url_for('admin.merchant_review', shop_id=s.id) }}">
+              <input type="hidden" name="action" value="approve"><button class="btn sm" type="submit">恢复</button>
+            </form>
+            {% endif %}
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td colspan="8" style="background:#fafbfc;">
+          <form method="post" action="{{ url_for('admin.merchant_config', shop_id=s.id) }}" class="row" style="gap:10px;flex-wrap:wrap;">
+            <span class="muted">服务费费率</span>
+            <input class="input" name="fee_rate" value="{{ s.fee_rate }}" style="width:80px;padding:5px 8px;">
+            <span class="muted">每10分钟接单上限</span>
+            <input class="input" name="slot_limit" value="{{ s.slot_limit }}" style="width:80px;padding:5px 8px;">
+            <span class="muted">营业</span>
+            <input class="input" name="open_time" value="{{ s.open_time }}" style="width:80px;padding:5px 8px;">
+            <input class="input" name="close_time" value="{{ s.close_time }}" style="width:80px;padding:5px 8px;">
+            <button class="btn sm ghost" type="submit">保存参数</button>
+          </form>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

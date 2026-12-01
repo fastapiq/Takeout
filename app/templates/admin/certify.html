@@ -1,0 +1,37 @@
+{% extends "base_admin.html" %}
+{% block title %}认证审核 · 校园食刻{% endblock %}
+{% block page_title %}学号认证审核{% endblock %}
+{% block page_desc %}未认证用户只能浏览不能下单{% endblock %}
+{% block content %}
+<div class="panel">
+  <table class="data">
+    <thead><tr><th>姓名</th><th>手机号</th><th>学号</th><th>状态</th><th>提交时间</th><th>操作</th></tr></thead>
+    <tbody>
+    {% for u in users %}
+      <tr>
+        <td>{{ u.avatar }} {{ u.name }}</td>
+        <td class="muted">***{{ u.phone_tail }}</td>
+        <td class="muted">{{ u.certify_note or '—' }}</td>
+        <td><span class="tag {{ 'green' if u.certify_status == 'approved' else 'amber' if u.certify_status == 'pending' else 'gray' }}">
+          {{ {'none':'未提交','pending':'待审核','approved':'已通过','rejected':'已驳回'}[u.certify_status] }}</span></td>
+        <td class="muted">{{ u.created_at|dt('%Y-%m-%d %H:%M') }}</td>
+        <td>
+          <div class="actions">
+            {% if u.certify_status == 'pending' %}
+            <form method="post" action="{{ url_for('admin.certify_review', user_id=u.id) }}">
+              <input type="hidden" name="action" value="approve"><button class="btn sm green" type="submit">通过</button>
+            </form>
+            <form method="post" action="{{ url_for('admin.certify_review', user_id=u.id) }}">
+              <input type="hidden" name="action" value="reject"><button class="btn sm ghost" type="submit">驳回</button>
+            </form>
+            {% else %}<span class="muted">—</span>{% endif %}
+          </div>
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="6" class="muted">暂无待审核记录</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,67 @@
+{% extends "base_mobile.html" %}
+{% block title %}地址簿 · 校园食刻{% endblock %}
+{% block header_title %}地址簿{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="strong">当前默认地址</div>
+  <div style="font-size:17px;font-weight:700;margin:6px 0;">
+    {{ current_user.default_building.name if current_user.default_building else '未设置楼栋' }}
+    {% if current_user.default_building %}<span class="muted">· {{ current_user.default_building.zone }}</span>{% endif %}
+  </div>
+  <div class="muted">地址只允许从楼栋枚举中选择，楼栋 → 楼层 → 房间三级，系统按楼栋聚合订单</div>
+</div>
+
+<form class="card" method="post" action="{{ url_for('student.address_save') }}">
+  <div class="strong" style="margin-bottom:10px;">新增 / 修改默认地址</div>
+  <label class="field">
+    <span>楼栋（枚举）</span>
+    <select class="select" name="building_id" required>
+      {% for b in buildings %}
+      <option value="{{ b.id }}" {{ 'selected' if current_user.default_building_id == b.id }}>{{ b.name }} · {{ b.zone }} · 共 {{ b.floors }} 层</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label class="field">
+    <span>楼层</span>
+    <input class="input" type="number" name="floor" min="1" max="8" value="3" required>
+  </label>
+  <label class="field">
+    <span>房间号</span>
+    <input class="input" name="room" placeholder="如 312（下单时可再改）">
+  </label>
+  <button class="btn block" type="submit">保存默认地址</button>
+</form>
+
+<div class="card">
+  <div class="strong" style="margin-bottom:8px;">本楼自提点</div>
+  {% for p in points %}
+    <div class="row between" style="padding:8px 0;border-bottom:1px solid var(--line);">
+      <div>
+        <div>{{ p.location }}</div>
+        <div class="muted">点位 {{ p.code }} · {{ p.available_time }}</div>
+      </div>
+      <span class="tag {{ 'green' if p.enabled else 'gray' }}">{{ '可用' if p.enabled else '停用' }}</span>
+    </div>
+  {% else %}
+    <div class="muted">暂无自提点</div>
+  {% endfor %}
+</div>
+
+<div class="card">
+  <div class="strong" style="margin-bottom:6px;">配送规则</div>
+  <div class="muted" style="line-height:1.9;">
+    · 房间门口配送按楼栋收取 2—3 元配送费<br>
+    · 选择楼栋自提点免配送费，凭 4 位取餐码取餐<br>
+    · 起送价按楼栋分档，下单前会明确提示
+  </div>
+</div>
+{% endblock %}
+
+{% block tabbar %}
+<nav class="tabbar">
+  <a href="{{ url_for('student.index') }}"><span class="ico">🏠</span>首页</a>
+  <a href="{{ url_for('student.orders') }}"><span class="ico">🧾</span>订单</a>
+  <a class="active" href="{{ url_for('student.addresses') }}"><span class="ico">📍</span>地址</a>
+  <a href="{{ url_for('student.profile') }}"><span class="ico">👤</span>我的</a>
+</nav>
+{% endblock %}

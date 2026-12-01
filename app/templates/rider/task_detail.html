@@ -1,0 +1,73 @@
+{% extends "base_mobile.html" %}
+{% block title %}配送详情 · 校园食刻{% endblock %}
+{% block header %}
+<header class="topbar">
+  <a class="back" href="{{ url_for('rider.tasks') }}">‹</a>
+  <div class="title">配送详情</div>
+  <span class="tag {{ 'amber' if task.status == 'accepted' else 'blue' }}">{{ task.status_text }}</span>
+</header>
+{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="row between">
+    <div>
+      <div class="strong" style="font-size:16px;">{{ task.building.name }} · {{ task.order_count }} 单</div>
+      <div class="muted">{{ task.task_no }} · 波次 {{ task.wave }} · 距离 {{ task.distance_km }} km</div>
+    </div>
+    <div style="text-align:right;">
+      <div class="price" style="font-size:18px;">{{ task.income|money }}</div>
+      <div class="muted">本趟收入</div>
+    </div>
+  </div>
+  <div class="divider"></div>
+  <div class="row" style="gap:8px;">
+    {% if task.status == 'accepted' %}
+    <form method="post" action="{{ url_for('rider.pickup', task_no=task.task_no) }}" class="grow" data-confirm="确认已从商家取齐全部餐品？">
+      <button class="btn block green" type="submit">批量取餐（{{ task.order_count }} 单）</button>
+    </form>
+    {% endif %}
+    {% if task.status in ['accepted','picked'] %}
+    <form method="post" action="{{ url_for('rider.transfer', task_no=task.task_no) }}" data-confirm="申请转单会释放整趟任务，确认？">
+      <input type="hidden" name="reason" value="出餐超时转单">
+      <button class="btn ghost" type="submit">转单</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+{% if task.status == 'picked' %}
+<div class="flash warn">按楼层从低到高送：{% for o in task.orders|sort(attribute='floor') %}{{ o.floor }}层{% if not loop.last %} → {% endif %}{% endfor %}</div>
+{% endif %}
+
+{% for o in task.orders %}
+<div class="card">
+  <div class="row between">
+    <div class="row" style="gap:8px;">
+      <span class="tag blue">{{ loop.index }}</span>
+      <span class="strong">{{ o.building.name }} {{ o.floor }}层 {{ o.room or '自提点' }}</span>
+    </div>
+    <span class="tag {{ 'green' if o.status == 'signed' else 'amber' }}">{{ o.status_text }}</span>
+  </div>
+  <div class="muted" style="margin:6px 0;">
+    {% for it in o.items %}{{ it.name }}×{{ it.qty }}{% if not loop.last %}、{% endif %}{% endfor %}
+  </div>
+  {% if o.remark %}<div class="muted">备注：{{ o.remark }}</div>{% endif %}
+  <div class="muted" style="margin-top:4px;">用户 {{ o.user.name }} · 订单 {{ o.order_no }}</div>
+
+  {% if o.status == 'delivering' %}
+  <form method="post" action="{{ url_for('rider.sign', order_id=o.id) }}" style="margin-top:10px;">
+    <div class="row" style="gap:8px;">
+      <input class="input" name="code" placeholder="输入 4 位取餐码" maxlength="4" style="flex:1;">
+      <button class="btn sm" type="submit">签收</button>
+    </div>
+    <div class="row" style="gap:8px;margin-top:8px;">
+      <input class="input" name="photo" placeholder="或填送达照片编号，如 drop_312.jpg" style="flex:1;">
+      <button class="btn sm ghost" type="submit">拍照签收</button>
+    </div>
+  </form>
+  {% elif o.status == 'ready' %}
+    <div class="muted" style="margin-top:8px;">请先批量取餐后再签收</div>
+  {% endif %}
+</div>
+{% endfor %}
+{% endblock %}

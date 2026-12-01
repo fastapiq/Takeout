@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>校园食刻 · 校园内外卖点单与楼栋直送</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body>
+<div class="landing">
+  <div class="row" style="gap:12px;margin-bottom:10px;">
+    <div class="brand-mark">🍱</div>
+    <div>
+      <h1>校园食刻</h1>
+      <div class="muted">单校区试点 · 楼栋级地址 + 饭点批量调度</div>
+    </div>
+  </div>
+  <p class="lead">
+    不做完整版外卖平台，只把资源压在两个别人做不好的环节：校内楼栋级地址体系，以及饭点集中时段的批量配送。
+  </p>
+
+  <div class="portal-grid">
+    <a class="portal" href="{{ url_for('student.index') }}">
+      <div class="ico">🧑‍🎓</div>
+      <h3>学生端</h3>
+      <p>选餐下单、楼栋地址、订单跟踪</p>
+      <div class="acct">13600000001 / 123456</div>
+    </a>
+    <a class="portal" href="{{ url_for('merchant.dashboard') }}">
+      <div class="ico">🏪</div>
+      <h3>商家端</h3>
+      <p>接单出餐、菜品库存、日对账</p>
+      <div class="acct">13900000000 / 123456</div>
+    </a>
+    <a class="portal" href="{{ url_for('rider.hall') }}">
+      <div class="ico">🛵</div>
+      <h3>骑手端</h3>
+      <p>楼栋波次接单、批量取餐签收</p>
+      <div class="acct">13700000000 / 123456</div>
+    </a>
+    <a class="portal" href="{{ url_for('auth.login', admin=1) }}">
+      <div class="ico">🧑‍💼</div>
+      <h3>运营后台</h3>
+      <p>订单监控、调度配置、数据看板</p>
+      <div class="acct">13800000000 / 123456</div>
+    </a>
+  </div>
+
+  <div class="note">
+    <strong>核心机制已实现：</strong>楼栋 → 楼层 → 房间三级枚举地址、同楼栋波次打包一趟多单、
+    商家每 10 分钟接单上限并顺延 ETA、支付回调按流水号幂等、商家 3/5 分钟接单超时规则、无人接单加价与超时改约提醒。
+  </div>
+</div>
+</body>
+</html>
+

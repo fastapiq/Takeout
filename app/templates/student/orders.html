@@ -1,0 +1,50 @@
+{% extends "base_mobile.html" %}
+{% block title %}我的订单 · 校园食刻{% endblock %}
+{% block header_title %}我的订单{% endblock %}
+{% block content %}
+<div class="row wrap" style="gap:8px;margin-bottom:12px;">
+  <a class="chip {{ 'active' if status == 'all' }}" href="{{ url_for('student.orders', status='all') }}">全部</a>
+  <a class="chip {{ 'active' if status == 'pending_pay' }}" href="{{ url_for('student.orders', status='pending_pay') }}">待支付</a>
+  <a class="chip {{ 'active' if status == 'paid,accepted,ready,delivering' }}" href="{{ url_for('student.orders', status='paid,accepted,ready,delivering') }}">进行中</a>
+  <a class="chip {{ 'active' if status == 'signed' }}" href="{{ url_for('student.orders', status='signed') }}">已完成</a>
+  <a class="chip {{ 'active' if status == 'cancelled,refunded' }}" href="{{ url_for('student.orders', status='cancelled,refunded') }}">已取消</a>
+</div>
+
+{% if not orders %}
+  <div class="empty"><span class="icon">🧾</span>还没有订单<br><a class="btn sm" style="margin-top:12px;" href="{{ url_for('student.index') }}">去下单</a></div>
+{% endif %}
+
+{% for o in orders %}
+<a class="card" href="{{ url_for('student.order_detail', order_no=o.order_no) }}">
+  <div class="row between">
+    <div class="row" style="gap:8px;">
+      <span style="font-size:19px;">{{ o.shop.emoji }}</span>
+      <span class="strong">{{ o.shop.name }}</span>
+    </div>
+    <span class="tag {{ 'green' if o.status == 'signed' else 'red' if o.status in ['cancelled','refunded'] else 'amber' }}">{{ o.status_text }}</span>
+  </div>
+  <div class="divider"></div>
+  <div class="row between">
+    <div class="muted ellipsis grow">
+      {% for it in o.items[:2] %}{{ it.name }}×{{ it.qty }}{% if not loop.last %}、{% endif %}{% endfor %}
+      {% if o.items|length > 2 %} 等 {{ o.items|length }} 件{% endif %}
+    </div>
+    <span class="price">{{ o.total_amount|money }}</span>
+  </div>
+  <div class="row between" style="margin-top:6px;">
+    <span class="muted">{{ o.created_at|dt }} · {{ o.building.name }}{% if o.delivery_type == 'pickup' %} 自提{% else %} {{ o.floor }}层{% endif %}</span>
+    {% if o.status == 'pending_pay' %}<span class="btn sm">去支付</span>{% endif %}
+    {% if o.is_late %}<span class="tag red">超时</span>{% endif %}
+  </div>
+</a>
+{% endfor %}
+{% endblock %}
+
+{% block tabbar %}
+<nav class="tabbar">
+  <a href="{{ url_for('student.index') }}"><span class="ico">🏠</span>首页</a>
+  <a class="active" href="{{ url_for('student.orders') }}"><span class="ico">🧾</span>订单</a>
+  <a href="{{ url_for('student.addresses') }}"><span class="ico">📍</span>地址</a>
+  <a href="{{ url_for('student.profile') }}"><span class="ico">👤</span>我的</a>
+</nav>
+{% endblock %}

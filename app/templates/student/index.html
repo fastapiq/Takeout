@@ -1,0 +1,85 @@
+{% extends "base_mobile.html" %}
+{% block title %}校园食刻 · 点单{% endblock %}
+{% block header %}{% endblock %}
+{% block content %}
+<div class="hero">
+  <div class="row between">
+    <div>
+      <div class="greet">你好，{{ current_user.name }}</div>
+      <h1>今天想吃点什么？</h1>
+    </div>
+    <div style="font-size:34px;">🍚</div>
+  </div>
+  <form method="post" action="{{ url_for('student.switch_building') }}" class="row" style="gap:8px;">
+    <span style="font-size:12px;opacity:.9;">送到</span>
+    <select name="building_id" onchange="this.form.submit()">
+      {% for b in buildings %}
+      <option value="{{ b.id }}" {{ 'selected' if building and b.id == building.id }}>{{ b.name }}（{{ b.floors }}层）</option>
+      {% endfor %}
+    </select>
+    <span style="font-size:12px;opacity:.85;">{{ building.zone if building }}</span>
+  </form>
+</div>
+
+<form class="searchbar" method="get">
+  <span>🔍</span>
+  <input name="q" value="{{ keyword }}" placeholder="搜档口或菜品，如「炒饭」">
+  <input type="hidden" name="building_id" value="{{ building.id if building }}">
+  <button class="btn sm" type="submit">搜索</button>
+</form>
+
+<div class="row wrap" style="gap:8px;margin-bottom:12px;">
+  {% for c in categories %}
+  <a class="chip {{ 'active' if category == c }}" href="{{ url_for('student.index', category=c, building_id=building.id if building) }}">{{ c }}</a>
+  {% endfor %}
+</div>
+
+{% if not cards %}
+  <div class="empty"><span class="icon">🍽</span>当前楼栋暂无可下单档口<br><span class="muted">试试切换楼栋或清空搜索</span></div>
+{% endif %}
+
+{% for card in cards %}
+<a class="card {{ 'closed' if not card.open }}" href="{{ url_for('student.shop_detail', shop_id=card.shop.id) }}">
+  <div class="shop-card">
+    <div class="shop-logo">{{ card.shop.emoji }}</div>
+    <div class="grow">
+      <div class="row between">
+        <div class="strong ellipsis" style="font-size:15px;">{{ card.shop.name }}</div>
+        {% if card.open %}
+          <span class="tag green">营业中</span>
+        {% else %}
+          <span class="tag gray">已打烊</span>
+        {% endif %}
+      </div>
+      <div class="muted ellipsis">{{ card.shop.notice }}</div>
+      <div class="shop-meta">
+        <span class="tag">起送 ¥{{ card.scope.min_price|money }}</span>
+        <span class="tag gray">配送 ¥{{ card.scope.delivery_fee|money }}</span>
+        <span class="tag blue">约 {{ card.scope.eta_minutes }} 分钟</span>
+        <span class="tag gray">{{ card.shop.category }}</span>
+      </div>
+    </div>
+  </div>
+  {% if card.dishes %}
+  <div class="dish-strip">
+    {% for d in card.dishes %}
+      <div class="dish-mini">{{ d.emoji }} {{ d.name }} <span class="price">{{ d.price|money }}</span></div>
+    {% endfor %}
+  </div>
+  {% endif %}
+</a>
+{% endfor %}
+
+<div class="muted" style="text-align:center;padding:14px 0 6px;">
+  单骑手单趟目标 ≥ 4 单 · 楼栋自提点免配送费
+</div>
+{% endblock %}
+
+{% block tabbar %}
+<nav class="tabbar">
+  <a class="active" href="{{ url_for('student.index') }}"><span class="ico">🏠</span>首页</a>
+  <a href="{{ url_for('student.orders') }}"><span class="ico">🧾</span>订单</a>
+  <a href="{{ url_for('student.addresses') }}"><span class="ico">📍</span>地址</a>
+  <a href="{{ url_for('student.profile') }}"><span class="ico">👤</span>我的</a>
+</nav>
+{% endblock %}

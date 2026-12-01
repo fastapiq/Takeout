@@ -1,0 +1,76 @@
+{% extends "base_mobile.html" %}
+{% block title %}我的 · 校园食刻{% endblock %}
+{% block header %}{% endblock %}
+{% block content %}
+<div class="card" style="display:flex;gap:12px;align-items:center;">
+  <div class="shop-logo" style="width:58px;height:58px;font-size:28px;">{{ current_user.avatar }}</div>
+  <div class="grow">
+    <div class="strong" style="font-size:17px;">{{ current_user.name }}</div>
+    <div class="muted">
+      {{ user.phone_tail and '138****' ~ user.phone_tail }}
+      · {{ certify_text }}
+    </div>
+  </div>
+  <span class="tag {{ 'green' if user.certify_status == 'approved' else 'amber' }}">{{ certify_text }}</span>
+</div>
+
+<div class="row" style="gap:10px;margin-bottom:12px;">
+  <div class="card grow" style="margin:0;text-align:center;">
+    <div class="strong" style="font-size:20px;">{{ stats.total }}</div><div class="muted">累计订单</div>
+  </div>
+  <div class="card grow" style="margin:0;text-align:center;">
+    <div class="strong" style="font-size:20px;">{{ stats.signed }}</div><div class="muted">已完成</div>
+  </div>
+  <div class="card grow" style="margin:0;text-align:center;">
+    <div class="strong" style="font-size:20px;">{{ stats.pickup }}</div><div class="muted">自提单</div>
+  </div>
+</div>
+
+{% if user.certify_status != 'approved' %}
+<div class="card">
+  <div class="strong" style="margin-bottom:6px;">🎓 学号认证</div>
+  <div class="muted" style="margin-bottom:10px;">未认证只能浏览不能下单，认证后即可下单</div>
+  {% if user.certify_status == 'pending' %}
+    <div class="flash warn">资料已提交，等待运营审核（演示环境可直接模拟通过）</div>
+    <form method="post" action="{{ url_for('auth.demo_approve') }}">
+      <button class="btn block ghost" type="submit">模拟运营审核通过</button>
+    </form>
+  {% else %}
+    <form method="post" action="{{ url_for('auth.certify') }}">
+      <label class="field"><span>学号</span><input class="input" name="student_no" placeholder="如 2021030101" required></label>
+      <label class="field"><span>校园卡照片编号（模拟上传）</span><input class="input" name="cert_photo" placeholder="card_2021.jpg"></label>
+      <button class="btn block" type="submit">提交认证</button>
+    </form>
+  {% endif %}
+</div>
+{% endif %}
+
+<div class="card" style="padding:4px 14px;">
+  <a class="row between" href="{{ url_for('student.orders') }}" style="padding:12px 0;border-bottom:1px solid var(--line);">
+    <span>🧾 我的订单</span><span class="muted">›</span>
+  </a>
+  <a class="row between" href="{{ url_for('student.addresses') }}" style="padding:12px 0;border-bottom:1px solid var(--line);">
+    <span>📍 地址与自提点</span><span class="muted">›</span>
+  </a>
+  <a class="row between" href="{{ url_for('student.notifications') }}" style="padding:12px 0;border-bottom:1px solid var(--line);">
+    <span>🔔 消息通知</span><span class="muted">{{ unread or 0 }} 条未读 ›</span>
+  </a>
+  <a class="row between" href="{{ url_for('auth.logout') }}" style="padding:12px 0;">
+    <span>退出登录</span><span class="muted">›</span>
+  </a>
+</div>
+
+<p class="muted" style="text-align:center;margin-top:16px;line-height:1.9;">
+  手机号与学号加密存储，仅按最小必要展示<br>位置信息仅在配送过程中采集
+</p>
+{% endblock %}
+
+{% block tabbar %}
+<nav class="tabbar">
+  <a href="{{ url_for('student.index') }}"><span class="ico">🏠</span>首页</a>
+  <a href="{{ url_for('student.orders') }}"><span class="ico">🧾</span>订单</a>
+  <a href="{{ url_for('student.addresses') }}"><span class="ico">📍</span>地址</a>
+  <a class="active" href="{{ url_for('student.profile') }}"><span class="ico">👤</span>我的</a>
+</nav>
+{% endblock %}
+

@@ -1,0 +1,66 @@
+{% extends "base_admin.html" %}
+{% block title %}调度配置 · 校园食刻{% endblock %}
+{% block page_title %}调度配置{% endblock %}
+{% block page_desc %}楼栋运力 · 波次时间 · 临时配送费系数 · 恶劣天气预案{% endblock %}
+{% block content %}
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;align-items:start;">
+  <div class="panel">
+    <h3>核心调度参数</h3>
+    <form method="post" action="{{ url_for('admin.dispatch_save') }}">
+      {% for c in configs %}
+      <div style="padding:10px 0;border-bottom:1px solid var(--line);">
+        <div class="row between" style="gap:10px;">
+          <div style="min-width:0;">
+            <div style="font-size:13.5px;font-weight:600;">{{ c.label }}</div>
+            <div class="muted">{{ c.key }}</div>
+          </div>
+          <input class="input" name="{{ c.key }}" value="{{ c.value }}" style="width:104px;padding:6px 8px;text-align:right;">
+        </div>
+        <div class="muted" style="margin-top:2px;">{{ c.description }}</div>
+      </div>
+      {% endfor %}
+      <button class="btn" type="submit" style="margin-top:14px;">保存配置</button>
+    </form>
+  </div>
+
+  <div class="panel">
+    <h3>楼栋运力</h3>
+    {% for s in building_stats %}
+    <div style="padding:10px 0;border-bottom:1px solid var(--line);">
+      <div class="row between">
+        <div>
+          <strong>{{ s.building.name }}</strong>
+          <span class="muted">{{ s.building.floors }} 层 · {{ s.building.zone }}</span>
+        </div>
+        <form method="post" action="{{ url_for('admin.dispatch_pack') }}">
+          <input type="hidden" name="building_id" value="{{ s.building.id }}">
+          <button class="btn sm ghost" type="submit">生成波次</button>
+        </form>
+      </div>
+      <div class="row" style="gap:16px;margin-top:4px;font-size:12px;">
+        <span class="muted">待取餐 <strong>{{ s.ready }}</strong></span>
+        <span class="muted">无人接波次 <strong>{{ s.open_tasks }}</strong></span>
+        <span class="muted">绑定骑手 <strong>{{ s.riders }}</strong></span>
+      </div>
+    </div>
+    {% endfor %}
+    <div class="muted" style="margin-top:12px;line-height:1.8;">
+      恶劣天气开关打开后：配送费按系数上调，预估送达时间 +10 分钟，骑手端同步提示。
+    </div>
+  </div>
+</div>
+
+<div class="panel">
+  <h3>异常处理规则<span class="h3-sub">由定时任务自动执行，全部幂等</span></h3>
+  <table class="data">
+    <thead><tr><th>场景</th><th>触发</th><th>系统动作</th></tr></thead>
+    <tbody>
+      <tr><td>商家未接单提醒</td><td>支付后 3 分钟</td><td>推送提醒给商家</td></tr>
+      <tr><td>商家接单超时</td><td>支付后 5 分钟（可配置）</td><td>自动取消、释放库存、原路退款、推送替代档口</td></tr>
+      <tr><td>无人接单加价</td><td>波次生成 8 分钟未接</td><td>进入公共池、收入上浮 30%</td></tr>
+      <tr><td>配送超时提醒</td><td>超过预计送达 10 分钟</td><td>通知用户改约楼栋自提</td></tr>
+      <tr><td>转单升级</td><td>同一波次转单 2 次</td><td>生成人工调度工单</td></tr>
+    </tbody>
+  </table>
+</div>
+{% endblock %}

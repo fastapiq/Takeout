@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>登录 · 校园食刻</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body>
+<div class="auth-wrap">
+  <div class="auth-card">
+    <div class="brand-mark">🍱</div>
+    <h1>{{ '运营后台登录' if as_admin else '校园食刻' }}</h1>
+    <p class="lead">{{ '仅限运营、客服、财务账号' if as_admin else '单校区试点 · 校园内点单与楼栋直送' }}</p>
+
+    {% if error %}<div class="flash error">{{ error }}</div>{% endif %}
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for cat, msg in messages %}<div class="flash {{ cat }}">{{ msg }}</div>{% endfor %}
+    {% endwith %}
+
+    <form method="post">
+      {% if as_admin %}<input type="hidden" name="as_admin" value="1">{% endif %}
+      <label class="field">
+        <span>手机号</span>
+        <input class="input" name="phone" value="{{ phone or '' }}" placeholder="11 位手机号" autocomplete="username" required>
+      </label>
+      <label class="field">
+        <span>密码</span>
+        <input class="input" type="password" name="password" placeholder="至少 6 位" autocomplete="current-password" required>
+      </label>
+      <button class="btn block" type="submit">登录</button>
+    </form>
+
+    <div class="foot">
+      还没有账号？<a href="{{ url_for('auth.register') }}" style="color:var(--brand-dark);">注册</a>
+      {% if not as_admin %} · <a href="{{ url_for('auth.login', admin=1) }}">运营入口</a>{% endif %}
+    </div>
+    <div class="foot" style="margin-top:8px;line-height:1.9;">
+      演示账号：学生 13600000001 · 商家 13900000000<br>骑手 13700000000 · 运营 13800000000（密码均 123456）
+    </div>
+  </div>
+</div>
+</body>
+</html>
+

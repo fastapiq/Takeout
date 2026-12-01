@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>注册 · 校园食刻</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body>
+<div class="auth-wrap">
+  <div class="auth-card">
+    <div class="brand-mark">🍱</div>
+    <h1>注册账号</h1>
+    <p class="lead">学生注册后需完成学号认证才能下单</p>
+
+    {% if error %}<div class="flash error">{{ error }}</div>{% endif %}
+
+    <form method="post">
+      <label class="field">
+        <span>手机号</span>
+        <input class="input" name="phone" value="{{ phone or '' }}" placeholder="11 位手机号" required>
+      </label>
+      <label class="field">
+        <span>昵称</span>
+        <input class="input" name="name" value="{{ name or '' }}" placeholder="例如：林同学">
+      </label>
+      <label class="field">
+        <span>密码</span>
+        <input class="input" type="password" name="password" placeholder="至少 6 位" required>
+      </label>
+      <label class="field">
+        <span>身份</span>
+        <select class="select" name="role">
+          <option value="student">学生用户</option>
+          <option value="rider">校内骑手（学生兼职）</option>
+        </select>
+      </label>
+      <button class="btn block" type="submit">注册并登录</button>
+    </form>
+
+    <div class="foot">已有账号？<a href="{{ url_for('auth.login') }}" style="color:var(--brand-dark);">去登录</a></div>
+  </div>
+</div>
+</body>
+</html>
+

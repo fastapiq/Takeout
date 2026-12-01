@@ -1,0 +1,52 @@
+{% extends "base_admin.html" %}
+{% block title %}投诉售后 · 校园食刻{% endblock %}
+{% block page_title %}投诉与售后{% endblock %}
+{% block page_desc %}工单流转 · 责任判定 · 赔付记录（2 小时内判定）{% endblock %}
+{% block content %}
+<div class="row" style="gap:8px;margin-bottom:14px;">
+  <a class="chip {{ 'active' if status == 'pending' }}" href="{{ url_for('admin.after_sale', status='pending') }}">待处理</a>
+  <a class="chip {{ 'active' if status == 'approved' }}" href="{{ url_for('admin.after_sale', status='approved') }}">已通过</a>
+  <a class="chip {{ 'active' if status == 'rejected' }}" href="{{ url_for('admin.after_sale', status='rejected') }}">已驳回</a>
+  <a class="chip {{ 'active' if status == 'all' }}" href="{{ url_for('admin.after_sale', status='all') }}">全部</a>
+</div>
+
+{% for t in tickets %}
+<div class="panel">
+  <div class="row between">
+    <div>
+      <strong>{{ t.ticket_no }}</strong>
+      <span class="tag {{ 'red' if t.type == 'dispute' else 'blue' if t.type == 'dispatch' else 'amber' }}">
+        {{ {'refund':'退款','dispute':'送达争议','dispatch':'调度升级'}[t.type] }}
+      </span>
+      <span class="tag gray">{{ {'pending':'待处理','approved':'已通过','rejected':'已驳回','closed':'已关闭'}[t.status] }}</span>
+    </div>
+    <div class="muted">提交 {{ t.created_at|dt }} · 时限 {{ t.deadline_at|dt('%H:%M') }}</div>
+  </div>
+  <div style="margin:10px 0;font-size:13.5px;">{{ t.reason }}</div>
+  <div class="row" style="gap:24px;font-size:12.5px;" class="muted">
+    <span class="muted">用户凭证：{{ t.user_evidence or '未上传' }}</span>
+    <span class="muted">骑手凭证：{{ t.rider_evidence or '未上传' }}</span>
+    {% if t.order %}<span class="muted">关联订单：{{ t.order.order_no }}（{{ t.order.status_text }}）</span>{% endif %}
+  </div>
+
+  {% if t.status == 'pending' %}
+  <form method="post" action="{{ url_for('admin.after_sale_handle', ticket_id=t.id) }}" class="row" style="gap:10px;margin-top:12px;flex-wrap:wrap;">
+    <select class="select" name="duty" style="width:130px;padding:6px 10px;">
+      <option value="merchant">责任：商家</option>
+      <option value="rider">责任：骑手</option>
+      <option value="user">责任：用户</option>
+      <option value="platform">责任：平台</option>
+    </select>
+    <input class="input" name="result" placeholder="处理结论，如：餐品缺失，全额退款" style="flex:1;min-width:220px;padding:6px 10px;">
+    <button class="btn sm green" name="action" value="approve" type="submit">通过并退款</button>
+    <button class="btn sm ghost" name="action" value="reject" type="submit">驳回</button>
+    <button class="btn sm ghost" name="action" value="close" type="submit">关闭</button>
+  </form>
+  {% else %}
+  <div class="muted" style="margin-top:10px;">处理结论：{{ t.result }} · 责任方 {{ t.duty }} · {{ t.handled_at|dt }}</div>
+  {% endif %}
+</div>
+{% else %}
+<div class="panel"><div class="muted">当前筛选下没有工单</div></div>
+{% endfor %}
+{% endblock %}

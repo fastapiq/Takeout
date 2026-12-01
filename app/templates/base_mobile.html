@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{% block title %}校园食刻{% endblock %}</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body>
+<div class="mobile-shell">
+  {% block header %}
+  <header class="topbar">
+    <div class="title">{% block header_title %}校园食刻{% endblock %}</div>
+    {% block header_right %}
+    <a href="{{ url_for('student.notifications') }}" class="bell">🔔{% if unread %}<span class="tag red">{{ unread }}</span>{% endif %}</a>
+    {% endblock %}
+  </header>
+  {% endblock %}
+
+  <main class="page">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for cat, msg in messages %}
+        <div class="flash {{ 'error' if cat == 'error' else cat }}">{{ msg }}</div>
+      {% endfor %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+
+  {% block tabbar %}{% endblock %}
+</div>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>
+
+

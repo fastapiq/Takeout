@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}校园食刻 · 管理后台{% endblock %}</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body>
+<div class="admin-body">
+  <aside class="sidebar">
+    <div class="logo">🍱 <span>食刻</span><em>后台</em></div>
+    <a href="{{ url_for('admin.dashboard') }}" class="{{ 'active' if request.endpoint == 'admin.dashboard' }}">📊 <span class="txt">数据看板</span></a>
+    <a href="{{ url_for('admin.orders') }}" class="{{ 'active' if request.endpoint == 'admin.orders' }}">🧾 <span class="txt">订单监控</span></a>
+    <a href="{{ url_for('admin.dispatch') }}" class="{{ 'active' if request.endpoint == 'admin.dispatch' }}">🚦 <span class="txt">调度配置</span></a>
+    <a href="{{ url_for('admin.merchants') }}" class="{{ 'active' if request.endpoint == 'admin.merchants' }}">🏪 <span class="txt">商家管理</span></a>
+    <a href="{{ url_for('admin.certify_list') }}" class="{{ 'active' if request.endpoint == 'admin.certify_list' }}">🎓 <span class="txt">认证审核</span></a>
+    <a href="{{ url_for('admin.after_sale') }}" class="{{ 'active' if request.endpoint == 'admin.after_sale' }}">🛠 <span class="txt">投诉售后</span></a>
+    <a href="{{ url_for('admin.notifications') }}">🔔 <span class="txt">消息中心</span>{% if unread %}<span class="tag red">{{ unread }}</span>{% endif %}</a>
+    <div class="foot">
+      <div>{{ current_user.name }}</div>
+      <a href="{{ url_for('auth.logout') }}" style="padding:6px 0;color:#8b93a1;">退出登录</a>
+    </div>
+  </aside>
+
+  <div class="admin-main">
+    <div class="admin-head">
+      <div>
+        <h1>{% block page_title %}数据看板{% endblock %}</h1>
+        <div class="who">{% block page_desc %}校园食刻 · 单校区试点{% endblock %}</div>
+      </div>
+      <div class="row">
+        {% block head_actions %}{% endblock %}
+        <span class="who">{{ current_user.name }} · 运营</span>
+      </div>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for cat, msg in messages %}
+        <div class="flash {{ 'error' if cat == 'error' else cat }}">{{ msg }}</div>
+      {% endfor %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </div>
+</div>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>
+

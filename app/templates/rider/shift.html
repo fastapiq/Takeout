@@ -1,0 +1,56 @@
+{% extends "base_mobile.html" %}
+{% block title %}班次 · 校园食刻{% endblock %}
+{% block header_title %}班次与楼栋{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="strong" style="margin-bottom:8px;">🎯 负责楼栋（最多 2 栋）</div>
+  <form method="post" action="{{ url_for('rider.scope_save') }}">
+    <div class="row wrap" style="gap:8px;margin-bottom:10px;">
+      {% for b in buildings %}
+      <label class="chip {{ 'active' if b.id in scopes }}" style="cursor:pointer;">
+        <input type="checkbox" name="building_ids" value="{{ b.id }}" {{ 'checked' if b.id in scopes }} style="margin-right:6px;">
+        {{ b.name }}
+      </label>
+      {% endfor %}
+    </div>
+    <button class="btn block sm" type="submit">保存负责楼栋</button>
+  </form>
+  <div class="muted" style="margin-top:8px;">超出负责楼栋的任务不可接单，保证单趟密度</div>
+</div>
+
+<div class="card">
+  <div class="strong" style="margin-bottom:10px;">🗓 报名班次</div>
+  <form method="post" action="{{ url_for('rider.shift_save') }}">
+    <div class="row" style="gap:8px;">
+      <label class="field grow"><span>日期</span><input class="input" type="date" name="work_date" value="{{ today }}"></label>
+      <label class="field grow"><span>开始</span><input class="input" type="time" name="start_time" value="11:00"></label>
+      <label class="field grow"><span>结束</span><input class="input" type="time" name="end_time" value="12:00"></label>
+    </div>
+    <button class="btn block sm" type="submit">报名这个班次</button>
+  </form>
+</div>
+
+<div class="strong" style="margin:14px 0 8px;">已报名班次</div>
+{% for s in shifts %}
+<div class="card tight">
+  <div class="row between">
+    <div>
+      <div style="font-size:13.5px;">{{ s.work_date }} · {{ s.start_time }}–{{ s.end_time }}</div>
+      <div class="muted">班次编号 {{ s.id }}</div>
+    </div>
+    <span class="tag green">已报名</span>
+  </div>
+</div>
+{% else %}
+<div class="empty" style="padding:24px 0;"><span class="icon">🗓</span>还没有报名班次，未在班次时段无法接单</div>
+{% endfor %}
+{% endblock %}
+
+{% block tabbar %}
+<nav class="tabbar">
+  <a href="{{ url_for('rider.hall') }}"><span class="ico">📢</span>大厅</a>
+  <a href="{{ url_for('rider.tasks') }}"><span class="ico">📦</span>任务</a>
+  <a href="{{ url_for('rider.income') }}"><span class="ico">💰</span>收入</a>
+  <a class="active" href="{{ url_for('rider.shift') }}"><span class="ico">🗓</span>班次</a>
+</nav>
+{% endblock %}

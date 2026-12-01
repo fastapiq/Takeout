@@ -1,0 +1,22 @@
+{% extends "base_mobile.html" %}
+{% block title %}消息通知 · 校园食刻{% endblock %}
+{% block header %}
+<header class="topbar">
+  <a class="back" href="javascript:history.back()">‹</a>
+  <div class="title">消息通知</div>
+</header>
+{% endblock %}
+{% block content %}
+{% if not items %}
+  <div class="empty"><span class="icon">🔔</span>暂无消息</div>
+{% endif %}
+{% for n in items %}
+<div class="card tight">
+  <div class="row between">
+    <span class="strong">{{ n.title }}</span>
+    <span class="muted">{{ n.created_at|ago }}</span>
+  </div>
+  <div class="sub" style="margin-top:4px;">{{ n.content }}</div>
+</div>
+{% endfor %}
+{% endblock %}

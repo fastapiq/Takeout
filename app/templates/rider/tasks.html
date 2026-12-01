@@ -1,0 +1,47 @@
+{% extends "base_mobile.html" %}
+{% block title %}我的任务 · 校园食刻{% endblock %}
+{% block header_title %}我的任务{% endblock %}
+{% block content %}
+{% if not active %}
+<div class="empty" style="padding:24px 0;"><span class="icon">📦</span>没有进行中的任务<br><a class="btn sm" style="margin-top:10px;" href="{{ url_for('rider.hall') }}">去大厅接单</a></div>
+{% endif %}
+
+{% for t in active %}
+<a class="card" href="{{ url_for('rider.task_detail', task_no=t.task_no) }}">
+  <div class="row between">
+    <div>
+      <div class="strong">{{ t.building.name }} · {{ t.order_count }} 单</div>
+      <div class="muted">{{ t.task_no }} · {{ t.status_text }}</div>
+    </div>
+    <div style="text-align:right;">
+      <div class="price">{{ t.income|money }}</div>
+      <span class="tag {{ 'amber' if t.status == 'accepted' else 'blue' }}">{{ t.status_text }}</span>
+    </div>
+  </div>
+</a>
+{% endfor %}
+
+{% if done %}
+<div class="strong" style="margin:16px 0 8px;">最近完成</div>
+{% for t in done %}
+<div class="card tight">
+  <div class="row between">
+    <div>
+      <div style="font-size:13.5px;">{{ t.building.name }} · {{ t.order_count }} 单</div>
+      <div class="muted">{{ t.signed_at|dt }} · {{ t.task_no }}</div>
+    </div>
+    <span class="price">{{ t.income|money }}</span>
+  </div>
+</div>
+{% endfor %}
+{% endif %}
+{% endblock %}
+
+{% block tabbar %}
+<nav class="tabbar">
+  <a href="{{ url_for('rider.hall') }}"><span class="ico">📢</span>大厅</a>
+  <a class="active" href="{{ url_for('rider.tasks') }}"><span class="ico">📦</span>任务</a>
+  <a href="{{ url_for('rider.income') }}"><span class="ico">💰</span>收入</a>
+  <a href="{{ url_for('rider.shift') }}"><span class="ico">🗓</span>班次</a>
+</nav>
+{% endblock %}

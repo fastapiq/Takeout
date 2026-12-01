@@ -1,0 +1,98 @@
+{% extends "base_mobile.html" %}
+{% block title %}商家工作台 · 校园食刻{% endblock %}
+{% block header %}
+<header class="topbar">
+  <div class="title">{{ shop.emoji }} {{ shop.name }}</div>
+  <form method="post" action="{{ url_for('merchant.shop_toggle') }}">
+    <span class="tag {{ 'green' if shop.status == 'approved' else 'gray' }}">
+      {{ '营业中' if shop.status == 'approved' else '已暂停' }}
+    </span>
+    <button class="btn sm ghost" type="submit" style="margin-left:6px;">切换</button>
+  </form>
+</header>
+{% endblock %}
+{% block content %}
+{% if slot_delay %}
+<div class="flash warn">当前 10 分钟接单量已达上限，新订单预计送达自动顺延 {{ slot_delay }} 分钟（不拒单）</div>
+{% endif %}
+
+<div class="row" style="gap:10px;margin-bottom:12px;">
+  <div class="card grow" style="margin:0;text-align:center;padding:12px 8px;">
+    <div class="muted">今日订单</div>
+    <div class="strong" style="font-size:22px;">{{ stats.orders }}</div>
+  </div>
+  <div class="card grow" style="margin:0;text-align:center;padding:12px 8px;">
+    <div class="muted">今日流水</div>
+    <div class="strong" style="font-size:22px;color:var(--brand-dark);">{{ stats.amount|money }}</div>
+  </div>
+  <div class="card grow" style="margin:0;text-align:center;padding:12px 8px;">
+    <div class="muted">服务费</div>
+    <div class="strong" style="font-size:22px;">{{ stats.service_fee|money }}</div>
+  </div>
+</div>
+
+<div class="row" style="gap:10px;margin-bottom:12px;">
+  <a class="card grow" style="margin:0;text-align:center;padding:10px;" href="{{ url_for('merchant.orders', status='paid') }}">
+    <div class="strong" style="font-size:20px;color:var(--red);">{{ stats.pending }}</div><div class="muted">待接单</div>
+  </a>
+  <a class="card grow" style="margin:0;text-align:center;padding:10px;" href="{{ url_for('merchant.orders', status='accepted') }}">
+    <div class="strong" style="font-size:20px;">{{ stats.accepted }}</div><div class="muted">备餐中</div>
+  </a>
+  <a class="card grow" style="margin:0;text-align:center;padding:10px;" href="{{ url_for('merchant.orders', status='ready') }}">
+    <div class="strong" style="font-size:20px;">{{ stats.ready }}</div><div class="muted">待取餐</div>
+  </a>
+  <div class="card grow" style="margin:0;text-align:center;padding:10px;">
+    <div class="strong" style="font-size:20px;">{{ (stats.accept_seconds / 60)|round(1) }}<small>分</small></div><div class="muted">平均接单</div>
+  </div>
+</div>
+
+{% if stats.pending %}
+<div class="card">
+  <div class="row between" style="margin-bottom:8px;">
+    <div class="strong">🔔 待接单（{{ stats.pending }}）</div>
+    <a class="muted" href="{{ url_for('merchant.orders', status='paid') }}">全部 ›</a>
+  </div>
+  {% for o in pending %}
+  <div style="padding:10px 0;border-top:1px solid var(--line);">
+    <div class="row between">
+      <div>
+        <div class="strong">{{ o.building.name }} {{ o.floor }}层 {{ o.room or '自提点' }}</div>
+        <div class="muted">{{ o.order_no }} · 已等待 {{ o.minutes_since_paid }} 分钟 · 共 {{ o.items|length }} 件</div>
+      </div>
+      <div class="price">{{ o.total_amount|money }}</div>
+    </div>
+    <div class="muted" style="margin:4px 0 8px;">
+      {% for it in o.items %}{{ it.name }}×{{ it.qty }}{% if not loop.last %}、{% endif %}{% endfor %}
+      {% if o.remark %} · 备注：{{ o.remark }}{% endif %}
+    </div>
+    <div class="row" style="gap:8px;">
+      <form method="post" action="{{ url_for('merchant.accept', order_id=o.id) }}" class="grow">
+        <button class="btn block sm" type="submit">接单</button>
+      </form>
+      <form method="post" action="{{ url_for('merchant.reject', order_id=o.id) }}" class="grow" data-confirm="拒单将自动退款给用户，确认？">
+        <input type="hidden" name="reason" value="产能不足">
+        <button class="btn block sm ghost" type="submit">拒单</button>
+      </form>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<div class="card">
+  <div class="strong" style="margin-bottom:8px;">经营参数</div>
+  <div class="row between muted"><span>营业时段</span><span>{{ shop.open_time }} – {{ shop.close_time }}</span></div>
+  <div class="row between muted" style="margin-top:4px;"><span>每 10 分钟接单上限</span><span>{{ shop.slot_limit }} 单</span></div>
+  <div class="row between muted" style="margin-top:4px;"><span>服务费费率</span><span>{{ (shop.fee_rate * 100)|round(1) }}%</span></div>
+  <div class="row between muted" style="margin-top:4px;"><span>售罄菜品</span><span>{{ stats.sold_out }} 个</span></div>
+</div>
+{% endblock %}
+
+{% block tabbar %}
+<nav class="tabbar">
+  <a class="active" href="{{ url_for('merchant.dashboard') }}"><span class="ico">📋</span>工作台</a>
+  <a href="{{ url_for('merchant.orders') }}"><span class="ico">🧾</span>订单</a>
+  <a href="{{ url_for('merchant.dishes') }}"><span class="ico">🍱</span>菜品</a>
+  <a href="{{ url_for('merchant.settle') }}"><span class="ico">💰</span>对账</a>
+</nav>
+{% endblock %}

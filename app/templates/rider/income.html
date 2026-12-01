@@ -1,0 +1,45 @@
+{% extends "base_mobile.html" %}
+{% block title %}收入 · 校园食刻{% endblock %}
+{% block header_title %}我的收入{% endblock %}
+{% block content %}
+<div class="hero">
+  <div class="greet">累计收入</div>
+  <h1 style="font-size:28px;letter-spacing:-1px;">¥{{ stats.total|money }}</h1>
+  <div class="row" style="gap:18px;margin-top:6px;font-size:12.5px;">
+    <div>今日 ¥{{ stats.today|money }}（{{ stats.today_orders }} 单）</div>
+    <div>本周 ¥{{ stats.week|money }}</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="strong" style="margin-bottom:8px;">计价规则</div>
+  <div class="row between muted"><span>单均收入</span><span>¥{{ stats.unit|money }} / 单</span></div>
+  <div class="row between muted" style="margin-top:4px;"><span>爆单时段补贴</span><span>11:40–12:20、17:40–18:20 每单 +1 元</span></div>
+  <div class="row between muted" style="margin-top:4px;"><span>无人接单加价</span><span>超时任务收入上浮 30%</span></div>
+</div>
+
+<div class="strong" style="margin:14px 0 8px;">结算记录</div>
+{% if not tasks %}
+  <div class="empty"><span class="icon">💰</span>还没有完成的任务</div>
+{% endif %}
+{% for t in tasks %}
+<div class="card tight">
+  <div class="row between">
+    <div>
+      <div style="font-size:13.5px;">{{ t.building.name }} · {{ t.order_count }} 单 · {{ t.status_text }}</div>
+      <div class="muted">{{ t.task_no }} · {{ t.signed_at|dt }}</div>
+    </div>
+    <span class="price">+{{ t.income|money }}</span>
+  </div>
+</div>
+{% endfor %}
+{% endblock %}
+
+{% block tabbar %}
+<nav class="tabbar">
+  <a href="{{ url_for('rider.hall') }}"><span class="ico">📢</span>大厅</a>
+  <a href="{{ url_for('rider.tasks') }}"><span class="ico">📦</span>任务</a>
+  <a class="active" href="{{ url_for('rider.income') }}"><span class="ico">💰</span>收入</a>
+  <a href="{{ url_for('rider.shift') }}"><span class="ico">🗓</span>班次</a>
+</nav>
+{% endblock %}

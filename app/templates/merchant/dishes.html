@@ -1,0 +1,71 @@
+{% extends "base_mobile.html" %}
+{% block title %}菜品管理 · 校园食刻{% endblock %}
+{% block header_title %}菜品与库存{% endblock %}
+{% block content %}
+<details class="card">
+  <summary class="strong" style="cursor:pointer;">＋ 新增菜品</summary>
+  <form method="post" action="{{ url_for('merchant.dish_save') }}" style="margin-top:12px;">
+    <div class="row" style="gap:10px;">
+      <label class="field grow"><span>菜名</span><input class="input" name="name" required></label>
+      <label class="field" style="width:76px;"><span>图标</span><input class="input" name="emoji" value="🍱"></label>
+    </div>
+    <div class="row" style="gap:10px;">
+      <label class="field grow"><span>价格</span><input class="input" name="price" type="number" step="0.5" min="1" required></label>
+      <label class="field grow"><span>库存</span><input class="input" name="stock" type="number" value="50" min="0"></label>
+      <label class="field grow"><span>限购</span><input class="input" name="limit_per_order" type="number" value="5" min="1"></label>
+    </div>
+    <label class="field"><span>规格</span><input class="input" name="spec" value="标准份"></label>
+    <input type="hidden" name="status" value="on">
+    <button class="btn block" type="submit">保存并上架</button>
+  </form>
+</details>
+
+{% for d in dishes %}
+<div class="card tight">
+  <div class="row" style="gap:10px;">
+    <div class="shop-logo" style="width:42px;height:42px;font-size:20px;">{{ d.emoji }}</div>
+    <div class="grow">
+      <div class="row between">
+        <span class="strong">{{ d.name }}</span>
+        <span class="price">{{ d.price|money }}</span>
+      </div>
+      <div class="muted">{{ d.spec }} · 库存 {{ d.stock }} · 已售 {{ d.sold }} · 限购 {{ d.limit_per_order }}</div>
+    </div>
+  </div>
+  <div class="row" style="gap:8px;margin-top:8px;">
+    <form method="post" action="{{ url_for('merchant.dish_toggle', dish_id=d.id) }}" class="grow">
+      <button class="btn block sm {{ 'ghost' if d.status == 'on' else 'green' }}" type="submit">{{ '下架' if d.status == 'on' else '上架' }}</button>
+    </form>
+    <details class="grow">
+      <summary class="btn block sm line" style="cursor:pointer;">改库存/价格</summary>
+      <form method="post" action="{{ url_for('merchant.dish_save') }}" style="margin-top:8px;">
+        <input type="hidden" name="dish_id" value="{{ d.id }}">
+        <input type="hidden" name="name" value="{{ d.name }}">
+        <input type="hidden" name="spec" value="{{ d.spec }}">
+        <input type="hidden" name="emoji" value="{{ d.emoji }}">
+        <input type="hidden" name="status" value="{{ d.status }}">
+        <div class="row" style="gap:8px;">
+          <label class="field grow" style="margin:0;"><span>价格</span><input class="input" name="price" type="number" step="0.5" value="{{ d.price }}"></label>
+          <label class="field grow" style="margin:0;"><span>库存</span><input class="input" name="stock" type="number" value="{{ d.stock }}"></label>
+          <label class="field grow" style="margin:0;"><span>限购</span><input class="input" name="limit_per_order" type="number" value="{{ d.limit_per_order }}"></label>
+        </div>
+        <button class="btn block sm" type="submit" style="margin-top:8px;">保存</button>
+      </form>
+    </details>
+  </div>
+</div>
+{% else %}
+<div class="empty"><span class="icon">🍱</span>还没有菜品，先添加一个</div>
+{% endfor %}
+
+<div class="muted" style="text-align:center;margin-top:10px;">售罄菜品会自动同步到用户端并置灰不可加购</div>
+{% endblock %}
+
+{% block tabbar %}
+<nav class="tabbar">
+  <a href="{{ url_for('merchant.dashboard') }}"><span class="ico">📋</span>工作台</a>
+  <a href="{{ url_for('merchant.orders') }}"><span class="ico">🧾</span>订单</a>
+  <a class="active" href="{{ url_for('merchant.dishes') }}"><span class="ico">🍱</span>菜品</a>
+  <a href="{{ url_for('merchant.settle') }}"><span class="ico">💰</span>对账</a>
+</nav>
+{% endblock %}
