@@ -53,6 +53,12 @@
       </div>
       <div class="muted ellipsis">{{ card.shop.notice }}</div>
       <div class="shop-meta">
+        {% set rt = ratings.get(card.shop.id) %}
+        {% if rt %}
+          <span class="tag amber">★ {{ rt[0] }} · {{ rt[1] }} 评</span>
+        {% else %}
+          <span class="tag gray">暂无评分</span>
+        {% endif %}
         <span class="tag">起送 ¥{{ card.scope.min_price|money }}</span>
         <span class="tag gray">配送 ¥{{ card.scope.delivery_fee|money }}</span>
         <span class="tag blue">约 {{ card.scope.eta_minutes }} 分钟</span>

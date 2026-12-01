@@ -15,6 +15,11 @@
       <div class="strong" style="font-size:16px;">{{ shop.name }}</div>
       <div class="muted">{{ shop.notice }}</div>
       <div class="shop-meta">
+        {% if rating %}
+          <span class="tag amber">★ {{ rating }} · {{ rating_count }} 条评价</span>
+        {% else %}
+          <span class="tag gray">暂无评价</span>
+        {% endif %}
         <span class="tag">起送 ¥{{ scope.min_price|money }}</span>
         <span class="tag gray">{{ '自提免配送费' if True else '' }}</span>
         <span class="tag blue">约 {{ scope.eta_minutes }} 分钟</span>
@@ -57,6 +62,32 @@
         {% endif %}
       </div>
     </div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="card">
+  <div class="row between" style="margin-bottom:10px;">
+    <div class="strong">用户评价{% if rating_count %}（{{ rating_count }}）{% endif %}</div>
+    {% if rating %}<span class="tag amber">★ {{ rating }}</span>{% endif %}
+  </div>
+  {% if not reviews %}
+    <div class="empty" style="padding:16px 0;"><span class="icon">💬</span>还没有评价，签收后来说两句吧</div>
+  {% endif %}
+  {% for rv in reviews %}
+  <div style="padding:10px 0;border-top:1px solid var(--line);">
+    <div class="row between">
+      <span class="muted">{{ rv.user.name[:1] }}同学</span>
+      <span class="muted">{{ rv.created_at|ago }}</span>
+    </div>
+    <div style="color:#f6a609;letter-spacing:1px;">{{ rv.stars }}</div>
+    {% if rv.content %}<div style="margin-top:4px;">{{ rv.content }}</div>{% endif %}
+    {% if rv.tag_list %}
+    <div class="row wrap" style="gap:6px;margin-top:6px;">{% for t in rv.tag_list %}<span class="tag gray">{{ t }}</span>{% endfor %}</div>
+    {% endif %}
+    {% if rv.reply %}
+    <div style="margin-top:8px;padding:8px 10px;background:#fff8f0;border-radius:10px;font-size:12px;color:#7a5a2f;">商家回复：{{ rv.reply }}</div>
+    {% endif %}
   </div>
   {% endfor %}
 </div>

@@ -1,0 +1,85 @@
+{% extends "base_mobile.html" %}
+{% block title %}顾客评价 · 校园食刻{% endblock %}
+{% block header %}
+<header class="topbar">
+  <a class="back" href="{{ url_for('merchant.dashboard') }}">‹</a>
+  <div class="title">顾客评价</div>
+  <a class="muted" href="{{ url_for('merchant.orders', status='signed') }}">已完成单</a>
+</header>
+{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="row between">
+    <div>
+      <div class="muted">店铺评分</div>
+      <div><span style="font-size:30px;font-weight:700;color:var(--brand-dark);">{{ rating if count else '—' }}</span><span class="muted"> / 5</span></div>
+    </div>
+    <div style="text-align:right;">
+      <div class="muted">共 {{ count }} 条 · 低分 {{ low }} 条</div>
+      <div class="muted">待回复 {{ unreplied }} 条</div>
+    </div>
+  </div>
+  {% if count %}
+  <div style="margin-top:10px;">
+    {% for star in [5, 4, 3, 2, 1] %}
+      {% set n = dist.get(star, 0) %}
+      <div class="row" style="gap:8px;align-items:center;margin-top:4px;">
+        <span class="muted" style="width:34px;">{{ star }} 星</span>
+        <div style="flex:1;height:6px;background:#f0f1f3;border-radius:99px;overflow:hidden;">
+          <div style="height:100%;width:{{ (n / count * 100)|round(0) }}%;background:#f6a609;"></div>
+        </div>
+        <span class="muted" style="width:28px;text-align:right;">{{ n }}</span>
+      </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>
+
+<div class="row wrap" style="gap:8px;margin-bottom:12px;">
+  <a class="chip {{ 'active' if filter_by == 'all' }}" href="{{ url_for('merchant.reviews') }}">全部</a>
+  <a class="chip {{ 'active' if filter_by == 'unreplied' }}" href="{{ url_for('merchant.reviews', filter='unreplied') }}">待回复</a>
+  <a class="chip {{ 'active' if filter_by == 'low' }}" href="{{ url_for('merchant.reviews', filter='low') }}">3 星及以下</a>
+</div>
+
+{% if not reviews %}
+<div class="card"><div class="empty"><span class="icon">💬</span>暂时没有符合条件的评价</div></div>
+{% endif %}
+
+{% for rv in reviews %}
+<div class="card">
+  <div class="row between">
+    <span class="muted">{{ rv.user.name[:1] }}同学 · {{ rv.created_at|dt }}</span>
+    <span style="color:#f6a609;letter-spacing:1px;">{{ rv.stars }}</span>
+  </div>
+  {% if rv.order %}<div class="muted">订单 {{ rv.order.order_no }}</div>{% endif %}
+  {% if rv.content %}<div style="margin-top:6px;">{{ rv.content }}</div>{% endif %}
+  {% if rv.tag_list %}
+  <div class="row wrap" style="gap:6px;margin-top:8px;">
+    {% for t in rv.tag_list %}<span class="tag gray">{{ t }}</span>{% endfor %}
+  </div>
+  {% endif %}
+  {% if rv.hidden %}<div class="tag gray" style="margin-top:8px;">已被平台隐藏，用户端不可见</div>{% endif %}
+
+  {% if rv.reply %}
+  <div style="margin-top:10px;padding:8px 10px;background:#fff8f0;border-radius:10px;font-size:12.5px;color:#7a5a2f;">
+    我的回复：{{ rv.reply }}
+  </div>
+  {% else %}
+  <form method="post" action="{{ url_for('merchant.review_reply', review_id=rv.id) }}" style="margin-top:10px;">
+    <textarea class="input" name="reply" rows="2" maxlength="200" placeholder="回复顾客，说明情况或表达感谢"></textarea>
+    <button class="btn sm block" type="submit" style="margin-top:8px;">发布回复</button>
+  </form>
+  {% endif %}
+</div>
+{% endfor %}
+{% endblock %}
+
+{% block tabbar %}
+<nav class="tabbar">
+  <a href="{{ url_for('merchant.dashboard') }}"><span class="ico">📋</span>工作台</a>
+  <a href="{{ url_for('merchant.orders') }}"><span class="ico">🧾</span>订单</a>
+  <a href="{{ url_for('merchant.dishes') }}"><span class="ico">🍱</span>菜品</a>
+  <a class="active" href="{{ url_for('merchant.reviews') }}"><span class="ico">⭐</span>评价</a>
+  <a href="{{ url_for('merchant.settle') }}"><span class="ico">💰</span>对账</a>
+</nav>
+{% endblock %}

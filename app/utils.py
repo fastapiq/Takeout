@@ -194,7 +194,7 @@ def register_template_helpers(app):
             return "—"
         delta = int((datetime.now() - v).total_seconds())
         if delta < 60:
-            return f"{delta}秒前"
+            return "刚刚" if delta < 0 else f"{delta}秒前"
         if delta < 3600:
             return f"{delta // 60}分钟前"
         return v.strftime("%m-%d %H:%M")

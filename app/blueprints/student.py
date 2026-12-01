@@ -4,6 +4,7 @@ from flask import Blueprint, abort, flash, jsonify, redirect, render_template, r
 
 from ..models import (
     CERTIFY_STATUS,
+    REVIEW_TAGS,
     Building,
     Dish,
     Notification,
@@ -15,6 +16,13 @@ from ..models import (
     now,
 )
 from ..services.order_service import cancel_order, create_after_sale, create_order, pay_order, quote, release_stock
+from ..services.review_service import (
+    create_review,
+    rating_map,
+    recent_reviews,
+    review_of_order,
+    shop_rating,
+)
 from ..utils import BizError, current_user, decrypt, login_required, mask_student_no, notify
 
 bp = Blueprint("student", __name__)
@@ -84,6 +92,7 @@ def index():
         cards.append({"shop": shop, "scope": scope, "dishes": dishes, "open": shop_open(shop)})
 
     buildings = Building.query.filter_by(enabled=True).all()
+    ratings = rating_map([card["shop"].id for card in cards])
     return render_template(
         "student/index.html",
         cards=cards,
@@ -92,6 +101,7 @@ def index():
         keyword=keyword,
         category=category,
         categories=["全部", "食堂档口", "校门口小店", "夜宵"],
+        ratings=ratings,
         cart_count=sum((cart_data().get("items") or {}).values()),
     )
 
@@ -119,8 +129,18 @@ def shop_detail(shop_id):
     dishes = shop.dishes.filter_by(status="on").order_by(Dish.sort_weight.desc(), Dish.id.asc()).all()
     cart = cart_data()
     my_items = cart["items"] if cart.get("shop_id") == shop.id else {}
+    avg, count = shop_rating(shop.id)
     return render_template(
-        "student/shop.html", shop=shop, scope=scope, dishes=dishes, building=building, my_items=my_items, open=shop_open(shop)
+        "student/shop.html",
+        shop=shop,
+        scope=scope,
+        dishes=dishes,
+        building=building,
+        my_items=my_items,
+        open=shop_open(shop),
+        rating=avg,
+        rating_count=count,
+        reviews=recent_reviews(shop.id, limit=3),
     )
 
 
@@ -246,9 +266,12 @@ def do_pay(order_no):
 def orders():
     status = request.args.get("status", "all")
     query = Order.query.filter_by(user_id=current_user().id)
-    if status != "all":
-        query = query.filter(Order.status.in_(status.split(",")))
-    orders = query.order_by(Order.id.desc()).all()
+    if status == "unreviewed":
+        orders = [o for o in query.filter(Order.status == "signed").order_by(Order.id.desc()).all() if not o.review]
+    elif status != "all":
+        orders = query.filter(Order.status.in_(status.split(","))).order_by(Order.id.desc()).all()
+    else:
+        orders = query.order_by(Order.id.desc()).all()
     return render_template("student/orders.html", orders=orders, status=status)
 
 
@@ -256,7 +279,32 @@ def orders():
 @login_required("student")
 def order_detail(order_no):
     order = Order.query.filter_by(order_no=order_no, user_id=current_user().id).first_or_404()
-    return render_template("student/order_detail.html", order=order)
+    return render_template(
+        "student/order_detail.html",
+        order=order,
+        review=order.review,
+        can_review=order.status == "signed" and order.review is None,
+    )
+
+
+@bp.route("/student/order/<order_no>/review", methods=["GET", "POST"])
+@login_required("student")
+def review_page(order_no):
+    order = Order.query.filter_by(order_no=order_no, user_id=current_user().id).first_or_404()
+    if request.method == "POST":
+        create_review(
+            current_user(),
+            order,
+            request.form.get("rating"),
+            tags=request.form.getlist("tags"),
+            content=request.form.get("content"),
+            images=request.form.get("images"),
+        )
+        flash("评价已提交，感谢你的反馈", "success")
+        return redirect(url_for("student.order_detail", order_no=order_no))
+    if order.status != "signed":
+        raise BizError("订单签收后才能评价")
+    return render_template("student/review.html", order=order, review=review_of_order(order), tags=REVIEW_TAGS)
 
 
 @bp.route("/student/order/<order_no>/cancel", methods=["POST"])

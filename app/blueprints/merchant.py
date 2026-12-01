@@ -3,8 +3,9 @@ from io import StringIO
 
 from flask import Blueprint, Response, abort, flash, redirect, render_template, request, url_for
 
-from ..models import Dish, Order, Shop, db, now
+from ..models import Dish, Order, Review, Shop, db, now
 from ..services.dispatch_service import mark_ready, merchant_accept, merchant_reject, slot_delay_now
+from ..services.review_service import reply_review, shop_rating, star_distribution
 from ..utils import BizError, current_user, login_required, log_action
 
 bp = Blueprint("merchant", __name__)
@@ -42,6 +43,10 @@ def dashboard():
     stats["accept_seconds"] = round(
         sum((o.accepted_at - o.paid_at).total_seconds() for o in avg_accept) / max(len(avg_accept), 1), 0
     )
+    rating, rating_count = shop_rating(shop.id)
+    stats["rating"] = rating
+    stats["rating_count"] = rating_count
+    stats["unreplied"] = Review.query.filter_by(shop_id=shop.id, reply=None, hidden=False).count()
     return render_template("merchant/dashboard.html", shop=shop, stats=stats, pending=pending, slot_delay=slot_delay_now(shop))
 
 
@@ -157,6 +162,43 @@ def shop_toggle():
     db.session.commit()
     flash("已切换营业状态", "success")
     return redirect(url_for("merchant.dashboard"))
+
+
+@bp.route("/reviews")
+@login_required("merchant")
+def reviews():
+    shop = my_shop()
+    filter_by = request.args.get("filter", "all")
+    query = Review.query.filter_by(shop_id=shop.id)
+    if filter_by == "low":
+        query = query.filter(Review.rating <= 3)
+    elif filter_by == "unreplied":
+        query = query.filter(Review.reply.is_(None))
+    items = query.order_by(Review.id.desc()).limit(80).all()
+    rating, count = shop_rating(shop.id)
+    return render_template(
+        "merchant/reviews.html",
+        shop=shop,
+        reviews=items,
+        filter_by=filter_by,
+        rating=rating,
+        count=count,
+        dist=star_distribution(shop.id),
+        low=Review.query.filter(Review.shop_id == shop.id, Review.rating <= 3, Review.hidden.is_(False)).count(),
+        unreplied=Review.query.filter(Review.shop_id == shop.id, Review.reply.is_(None)).count(),
+    )
+
+
+@bp.route("/reviews/<int:review_id>/reply", methods=["POST"])
+@login_required("merchant")
+def review_reply(review_id):
+    shop = my_shop()
+    review = db.session.get(Review, review_id)
+    if not review or review.shop_id != shop.id:
+        abort(404)
+    reply_review(review, request.form.get("reply"), actor=current_user())
+    flash("回复已发布", "success")
+    return redirect(url_for("merchant.reviews"))
 
 
 @bp.route("/settle")

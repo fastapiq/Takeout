@@ -48,6 +48,11 @@
     <div class="v">{{ stats.pickup_ratio }}<small>%</small></div>
     <div class="hint">自提免配送费引导</div>
   </div>
+  <div class="stat">
+    <div class="k">全站平均评分</div>
+    <div class="v">{{ stats.rating if stats.review_count else '—' }}<small>分</small></div>
+    <div class="hint">共 {{ stats.review_count }} 条有效评价 · <a href="{{ url_for('admin.reviews') }}">去治理</a></div>
+  </div>
 </div>
 
 <div class="row" style="gap:16px;align-items:flex-start;">

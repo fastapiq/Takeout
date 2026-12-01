@@ -83,8 +83,31 @@
     </form>
   {% elif order.status == 'accepted' %}
     <button class="btn ghost grow" disabled>商家备餐中</button>
+  {% elif can_review %}
+    <a class="btn grow" href="{{ url_for('student.review_page', order_no=order.order_no) }}">评价这一单</a>
+  {% elif review %}
+    <a class="btn ghost grow" href="{{ url_for('student.review_page', order_no=order.order_no) }}">已评价 · 查看</a>
   {% endif %}
 </div>
+
+{% if review %}
+<div class="card">
+  <div class="row between">
+    <div class="strong">我的评价</div>
+    <span class="muted">{{ review.created_at|dt }}</span>
+  </div>
+  <div class="stars-readonly">{{ review.stars }}</div>
+  {% if review.content %}<div style="margin-top:6px;">{{ review.content }}</div>{% endif %}
+  {% if review.tag_list %}
+  <div class="row wrap" style="gap:6px;margin-top:8px;">
+    {% for t in review.tag_list %}<span class="tag gray">{{ t }}</span>{% endfor %}
+  </div>
+  {% endif %}
+  {% if review.reply %}
+  <div style="margin-top:10px;padding:8px 10px;background:#fff8f0;border-radius:10px;font-size:12px;color:#7a5a2f;">商家回复：{{ review.reply }}</div>
+  {% endif %}
+</div>
+{% endif %}
 
 {% if order.status in ['accepted','signed','delivering'] %}
 <details class="card" style="margin-top:12px;">

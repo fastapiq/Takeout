@@ -33,6 +33,7 @@ def login(client, phone, password="123456", as_admin=False):
 def main():
     app.config.update(SERVER_NAME="localhost")
     with app.app_context():
+        db.create_all()  # 兼容新增表（如 review）尚未建表的情况
         shops = Shop.query.all()
         print(f"档口 {len(shops)} 家，订单 {Order.query.count()} 笔，用户 {User.query.count()} 人")
 
@@ -192,6 +193,65 @@ def main():
         finally:
             db.session.delete(stale)
             db.session.commit()
+
+        # ---------------- 评价（R09）
+        print("\n[9] 评价与商家评分")
+        from app.models import Review
+        from app.services.review_service import shop_rating
+
+        db.session.refresh(order)
+        r = c.get(f"/student/order/{order.order_no}/review")
+        check("签收订单可打开评价页", r.status_code == 200 and "整体评分" in r.get_data(as_text=True), r.status_code)
+
+        r = c.post(
+            f"/student/order/{order.order_no}/review",
+            data={"rating": "5", "tags": ["taste", "speed"], "content": "出餐很快，味道不错"},
+            follow_redirects=True,
+        )
+        review = Review.query.filter_by(order_id=order.id).first()
+        check("提交评价成功", r.status_code == 200 and review is not None)
+        check("评价写入标签与内容", review is not None and review.tags == "taste,speed" and "很快" in review.content)
+        avg, cnt = shop_rating(order.shop_id)
+        check("店铺评分已聚合", avg is not None and cnt >= 1, f"{avg}/{cnt}")
+        check("评分计入店铺页", "条评价" in c.get(f"/student/shop/{order.shop_id}").get_data(as_text=True))
+
+        r = c.post(f"/student/order/{order.order_no}/review", data={"rating": "4"}, follow_redirects=False)
+        check("同一订单不能重复评价", r.status_code == 400, r.status_code)
+
+        unpaid = Order(
+            order_no="SOTESTREVIEWBLOCK",
+            user_id=order.user_id,
+            shop_id=order.shop_id,
+            status="pending_pay",
+            delivery_type="room",
+            goods_amount=10,
+            delivery_fee=2,
+            total_amount=12,
+        )
+        db.session.add(unpaid)
+        db.session.commit()
+        r = c.get(f"/student/order/{unpaid.order_no}/review", follow_redirects=False)
+        check("未签收订单不能评价", r.status_code == 400, r.status_code)
+        db.session.delete(unpaid)
+        db.session.commit()
+
+        r = m.get("/merchant/reviews")
+        check("商家评价列表可访问", r.status_code == 200 and "出餐很快" in r.get_data(as_text=True), r.status_code)
+        r = m.post(f"/merchant/reviews/{review.id}/reply", data={"reply": "感谢支持，欢迎再来"}, follow_redirects=True)
+        db.session.refresh(review)
+        check("商家回复评价成功", review.reply == "感谢支持，欢迎再来", review.reply)
+
+        r = a.get("/admin/reviews")
+        check("后台评价治理可访问", r.status_code == 200 and "评价治理" in r.get_data(as_text=True), r.status_code)
+        r = a.post(f"/admin/reviews/{review.id}/toggle", follow_redirects=True)
+        db.session.refresh(review)
+        check("后台可隐藏评价", review.hidden is True)
+        check("隐藏后不计入商家评分", shop_rating(order.shop_id)[0] != avg or shop_rating(order.shop_id)[1] == cnt - 1)
+        r = a.post(f"/admin/reviews/{review.id}/toggle", follow_redirects=True)
+        db.session.refresh(review)
+        check("后台可恢复评价", review.hidden is False)
+
+        check("看板评分为真实聚合", "全站平均评分" in a.get("/admin/").get_data(as_text=True))
 
     print("\n" + "=" * 46)
     print(f"通过 {len(PASS)} 项，失败 {len(FAIL)} 项")

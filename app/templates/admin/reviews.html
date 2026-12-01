@@ -1,0 +1,54 @@
+{% extends "base_admin.html" %}
+{% block title %}评价治理 · 校园食刻{% endblock %}
+{% block page_title %}评价治理{% endblock %}
+{% block page_desc %}查看全站评价 · 隐藏违规内容 · 平均评分 {{ rating }} 分（{{ total }} 条有效）{% endblock %}
+{% block content %}
+<div class="row" style="gap:8px;margin-bottom:14px;">
+  <a class="chip {{ 'active' if status == 'all' }}" href="{{ url_for('admin.reviews') }}">全部</a>
+  <a class="chip {{ 'active' if status == 'hidden' }}" href="{{ url_for('admin.reviews', rating='hidden') }}">已隐藏</a>
+  <a class="chip {{ 'active' if status == '1' }}" href="{{ url_for('admin.reviews', rating='1') }}">1—2 星</a>
+  <a class="chip {{ 'active' if status == '3' }}" href="{{ url_for('admin.reviews', rating='3') }}">3—4 星</a>
+</div>
+
+<div class="panel" style="padding:14px 18px;margin-bottom:14px;">
+  <div class="row" style="gap:28px;flex-wrap:wrap;font-size:13px;">
+    <span>平均评分 <strong style="font-size:18px;color:#f6a609;">{{ rating }}</strong> / 5</span>
+    <span>有效评价 <strong>{{ total }}</strong> 条</span>
+    <span>低分（≤2 星）<strong style="color:var(--red);">{{ low }}</strong> 条</span>
+    <span class="muted">隐藏后不计入商家评分与用户端展示</span>
+  </div>
+</div>
+
+{% for rv in reviews %}
+<div class="panel">
+  <div class="row between" style="align-items:flex-start;">
+    <div>
+      <strong>{{ rv.shop.name if rv.shop else '未知档口' }}</strong>
+      <span style="color:#f6a609;letter-spacing:1px;margin-left:8px;">{{ rv.stars }}</span>
+      {% if rv.hidden %}<span class="tag gray">已隐藏</span>{% endif %}
+      {% if rv.rating <= 2 %}<span class="tag red">低分</span>{% endif %}
+    </div>
+    <div class="muted">{{ rv.created_at|dt }}</div>
+  </div>
+  <div class="muted" style="margin-top:4px;">
+    {{ rv.user.name[:1] if rv.user else '匿名' }}同学
+    {% if rv.order %} · 订单 {{ rv.order.order_no }}{% endif %}
+    {% if rv.rider %} · 骑手 {{ rv.rider.name }}{% endif %}
+  </div>
+  {% if rv.content %}<div style="margin:8px 0;font-size:13.5px;">{{ rv.content }}</div>{% endif %}
+  {% if rv.tag_list %}
+  <div class="row wrap" style="gap:6px;margin-bottom:8px;">
+    {% for t in rv.tag_list %}<span class="tag gray">{{ t }}</span>{% endfor %}
+  </div>
+  {% endif %}
+  {% if rv.reply %}<div class="muted">商家回复：{{ rv.reply }}</div>{% endif %}
+  <form method="post" action="{{ url_for('admin.review_toggle', review_id=rv.id) }}" style="margin-top:10px;">
+    <button class="btn sm {{ 'ghost' if rv.hidden else '' }}" type="submit" style="white-space:nowrap;">
+      {{ '恢复展示' if rv.hidden else '隐藏这条评价' }}
+    </button>
+  </form>
+</div>
+{% else %}
+<div class="panel"><div class="muted">当前筛选下没有评价</div></div>
+{% endfor %}
+{% endblock %}

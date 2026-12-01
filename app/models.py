@@ -39,6 +39,17 @@ AFTER_SALE_STATUS = {"pending": "待处理", "approved": "已通过", "rejected"
 ROLE_NAME = {"student": "学生", "merchant": "商家", "rider": "骑手", "admin": "运营"}
 CERTIFY_STATUS = {"none": "未认证", "pending": "审核中", "approved": "已认证", "rejected": "已驳回"}
 
+# 评价标签：键存库，中文展示
+REVIEW_TAGS = {
+    "taste": "口味好",
+    "portion": "分量足",
+    "speed": "出餐快",
+    "pack": "包装干净",
+    "price": "性价比高",
+    "cold": "送达偏凉",
+    "slow": "出餐慢",
+}
+
 
 # ---------------------------------------------------------------- 楼栋与自提点
 class Building(db.Model):
@@ -308,6 +319,38 @@ class AfterSale(db.Model):
     handled_at = db.Column(db.DateTime)
 
     order = db.relationship("Order")
+
+
+class Review(db.Model):
+    """订单评价：一单一评，商家可回复，运营可隐藏违规内容。"""
+
+    __tablename__ = "review"
+    id = db.Column(db.Integer, primary_key=True)
+    order_id = db.Column(db.Integer, db.ForeignKey("order.id"), unique=True, nullable=False)
+    user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False, index=True)
+    shop_id = db.Column(db.Integer, db.ForeignKey("shop.id"), nullable=False, index=True)
+    rider_id = db.Column(db.Integer, db.ForeignKey("user.id"))
+    rating = db.Column(db.Integer, nullable=False, index=True)  # 1—5 分
+    tags = db.Column(db.String(128))  # 逗号分隔的标签键
+    content = db.Column(db.String(255))
+    images = db.Column(db.String(255))
+    reply = db.Column(db.String(255))
+    replied_at = db.Column(db.DateTime)
+    hidden = db.Column(db.Boolean, default=False, index=True)
+    created_at = db.Column(db.DateTime, default=now, index=True)
+
+    order = db.relationship("Order", backref=db.backref("review", uselist=False))
+    user = db.relationship("User", foreign_keys=[user_id])
+    shop = db.relationship("Shop", backref=db.backref("reviews", lazy="dynamic"))
+    rider = db.relationship("User", foreign_keys=[rider_id])
+
+    @property
+    def tag_list(self):
+        return [REVIEW_TAGS.get(t, t) for t in (self.tags or "").split(",") if t]
+
+    @property
+    def stars(self):
+        return "★" * (self.rating or 0) + "☆" * (5 - (self.rating or 0))
 
 
 class Notification(db.Model):

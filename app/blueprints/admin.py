@@ -12,6 +12,7 @@ from ..models import (
     Dish,
     Notification,
     Order,
+    Review,
     RiderScope,
     Shop,
     SysConfig,
@@ -21,6 +22,7 @@ from ..models import (
 )
 from ..services.dispatch_service import pack_wave
 from ..services.order_service import refund
+from ..services.review_service import hide_review
 from ..utils import (
     DEFAULT_CONFIG,
     BizError,
@@ -70,6 +72,9 @@ def dashboard():
     accept_seconds = [(o.accepted_at - o.paid_at).total_seconds() for o in orders_today if o.accepted_at and o.paid_at]
     ready_seconds = [(o.ready_at - o.accepted_at).total_seconds() for o in orders_today if o.ready_at and o.accepted_at]
 
+    rating_avg = db.session.query(func.avg(Review.rating)).filter(Review.hidden.is_(False)).scalar()
+    review_count = Review.query.filter(Review.hidden.is_(False)).count()
+
     stats = {
         "orders": len(paid_today),
         "gmv": round(sum(o.total_amount for o in paid_today), 2),
@@ -79,7 +84,8 @@ def dashboard():
         "cancel_rate": cancel_rate,
         "repeat_rate": repeat_rate,
         "pickup_ratio": round(len([o for o in orders_today if o.delivery_type == "pickup"]) / max(len(orders_today), 1) * 100, 1),
-        "rating": 4.8,
+        "rating": round(float(rating_avg), 1) if rating_avg else 0.0,
+        "review_count": review_count,
     }
     late_orders = [o for o in Order.query.filter(Order.status.in_(["paid", "accepted", "ready", "delivering"])).all() if o.is_late]
     unaccepted = Order.query.filter_by(status="paid").order_by(Order.paid_at.asc()).all()
@@ -290,6 +296,31 @@ def certify_review(user_id):
     db.session.commit()
     flash("已处理", "success")
     return redirect(url_for("admin.certify_list"))
+
+
+@bp.route("/reviews")
+@login_required("admin")
+def reviews():
+    rating = request.args.get("rating", "all")
+    query = Review.query
+    if rating in {"1", "2", "3"}:
+        query = query.filter(Review.rating.in_([int(rating), int(rating) + 1]))
+    elif rating == "hidden":
+        query = query.filter(Review.hidden.is_(True))
+    items = query.order_by(Review.id.desc()).limit(80).all()
+    avg = db.session.query(func.avg(Review.rating)).filter(Review.hidden.is_(False)).scalar()
+    total = Review.query.filter(Review.hidden.is_(False)).count()
+    low = Review.query.filter(Review.hidden.is_(False), Review.rating <= 2).count()
+    return render_template("admin/reviews.html", reviews=items, status=rating, rating=round(float(avg), 1) if avg else 0, total=total, low=low)
+
+
+@bp.route("/reviews/<int:review_id>/toggle", methods=["POST"])
+@login_required("admin")
+def review_toggle(review_id):
+    review = db.session.get(Review, review_id) or abort(404)
+    hide_review(review, not review.hidden)
+    flash("已隐藏该评价" if review.hidden else "已恢复该评价", "success")
+    return redirect(request.referrer or url_for("admin.reviews"))
 
 
 @bp.route("/notifications")

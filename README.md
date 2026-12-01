@@ -25,6 +25,10 @@ Flask + MySQL + 三端 H5 + 运营后台，一套代码跑通「点单 → 支�
     <td align="center"><img src="docs/screenshots/rider-hall.png" width="400"><br><sub>骑手端 · 接单大厅</sub></td>
     <td align="center"><img src="docs/screenshots/admin-dashboard.png" width="400"><br><sub>运营后台 · 数据看板</sub></td>
   </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/review-form.png" width="400"><br><sub>学生端 · 订单评价</sub></td>
+    <td align="center"><img src="docs/screenshots/review-merchant.png" width="400"><br><sub>商家端 · 评价回复</sub></td>
+  </tr>
 </table>
 
 ## 为什么做这个
@@ -48,6 +52,7 @@ Flask + MySQL + 三端 H5 + 运营后台，一套代码跑通「点单 → 支�
 - 模拟聚合支付 + 支付回调，异步通知幂等
 - 订单时间轴 + 15 秒状态轮询，下单后无需手动刷新
 - 取消订单自动退款、超时未接单自动取消、送达后 2 小时内可发起售后
+- 签收后可评价：1—5 星 + 标签 + 文字，一单一评；首页与店铺页展示真实评分与评价列表
 
 ### 商家端（H5）
 
@@ -56,6 +61,7 @@ Flask + MySQL + 三端 H5 + 运营后台，一套代码跑通「点单 → 支�
 - 出餐标记触发自动打包，同楼栋订单聚合为波次
 - 菜品上下架、库存改价
 - 日对账与导出
+- 顾客评价列表（全部 / 待回复 / 3 星及以下）、星级分布、逐条回复，工作台展示当前评分
 
 ### 骑手端（H5）
 
@@ -70,6 +76,7 @@ Flask + MySQL + 三端 H5 + 运营后台，一套代码跑通「点单 → 支�
 - 订单监控与人工干预：改派、退款、强制完结
 - 调度参数在线调整（爆单系数、波次间隔、单趟上限等）
 - 商家入驻审核、学生认证审核、售后工单处理
+- 评价治理：全站评价列表、低分筛选、隐藏违规评价（隐藏后不计入商家评分）
 
 ## 设计要点
 
@@ -100,12 +107,14 @@ pending_pay → paid → accepted → ready → delivering → signed
 
 **7. 业务参数不写死在代码里。** 爆单系数、天气系数、波次间隔、单趟上限等 8 个参数存在 `sys_config` 表，运营后台改完即时生效，不用发版。
 
+**8. 评分是聚合出来的，不是存下来的。** 档口评分不落冗余字段，按 `review` 表实时 `AVG` 聚合，且只统计未被运营隐藏的评价。运营点一次「隐藏」，首页、店铺页、商家工作台、后台看板四处同时变化，不存在多处副本对不齐的问题。
+
 ## 技术栈
 
 | 层次 | 选型 | 说明 |
 |---|---|---|
 | Web 框架 | Flask 3.0 | 应用工厂 + Blueprint 分端 |
-| ORM | SQLAlchemy 2.0 / Flask-SQLAlchemy 3.1 | 16 张表，条件扣减等关键路径用原生 SQL |
+| ORM | SQLAlchemy 2.0 / Flask-SQLAlchemy 3.1 | 17 张表，条件扣减等关键路径用原生 SQL |
 | 数据库 | MySQL 8.0（utf8mb4） | 唯一索引做幂等，索引覆盖订单查询 |
 | 定时任务 | APScheduler 3.10 | 三个后台任务，与请求线程隔离 |
 | 模板 | Jinja2 服务端渲染 | 无前端构建链，克隆即跑 |
@@ -165,7 +174,7 @@ copy .env.example .env    # macOS/Linux 用 cp
 python seed.py --reset
 ```
 
-会重建全部表并写入：3 栋宿舍楼、6 个自提点、3 家档口、11 道菜、2 名学生、2 名骑手、18 笔历史订单，以及一条待处理的售后工单。
+会重建全部表并写入：3 栋宿舍楼、6 个自提点、3 家档口、11 道菜、2 名学生、2 名骑手、18 笔历史订单、11 条历史评价（含标签与部分商家回复），以及一条待处理的售后工单。
 
 > `--reset` 会 **drop 所有表**，请勿在有真实数据的库上执行。
 
@@ -207,7 +216,7 @@ Windows 用户也可以直接双击 `启动.bat`。
 campus-food/
 ├── app/
 │   ├── __init__.py            应用工厂：蓝图注册、错误处理、调度器启动
-│   ├── models.py              16 张表模型、订单状态字典与流转表
+│   ├── models.py              17 张表模型、订单状态字典与流转表
 │   ├── utils.py               鉴权装饰器、Fernet 加密、单号生成、模板过滤器
 │   ├── jobs.py                APScheduler 定时任务（接单超时/无人接单/波次补发）
 │   ├── services/
@@ -261,16 +270,18 @@ campus-food/
 
 ## 数据库设计
 
-共 16 张表，按职责分四组：
+共 17 张表，按职责分四组：
 
 | 分组 | 表 | 说明 |
 |---|---|---|
 | 基础档案 | `building` `pickup_point` `shop` `shop_building` `dish` | 楼栋、自提点、档口、档口可服务楼栋、菜品库存 |
 | 账号体系 | `user` `rider_scope` `rider_shift` | 四类角色账号、骑手负责楼栋、排班 |
 | 交易链路 | `order` `order_item` `payment_log` `delivery_task` `after_sale` | 订单主表与明细、支付流水、配送波次、售后工单 |
-| 系统支撑 | `notification` `sys_config` `operation_log` | 站内通知、业务参数、操作审计 |
+| 口碑与支撑 | `review` `notification` `sys_config` `operation_log` | 订单评价（一单一评）、站内通知、业务参数、操作审计 |
 
 订单主表 `order` 承载了完整履约轨迹：状态、金额拆项、楼栋楼层房间、取餐码、配送方式、接单/出餐/取餐/签收时间戳、转单次数、取消原因与操作方。
+
+评价表 `review` 的 `order_id` 带唯一索引，从数据库层面兜住「一单一评」；`hidden` 标记运营隐藏的违规内容，评分聚合与用户端展示都会过滤掉它。
 
 ## 接口一览
 
@@ -279,10 +290,10 @@ campus-food/
 | 模块 | 路径 | 说明 |
 |---|---|---|
 | 入口 | `/` `/login` `/register` `/logout` `/certify` | 四端入口与统一登录 |
-| 学生 | `/student/` `/student/shop/<id>` `/student/cart` `/student/checkout` `/student/orders` `/student/order/<order_no>` `/student/addresses` `/student/profile` | 点单与订单 |
-| 商家 | `/merchant/` `/merchant/orders` `/merchant/dishes` `/merchant/settle` `/merchant/settle/export` | 工作台与对账 |
+| 学生 | `/student/` `/student/shop/<id>` `/student/cart` `/student/checkout` `/student/orders` `/student/order/<order_no>` `/student/order/<order_no>/review` `/student/addresses` `/student/profile` | 点单、订单与评价 |
+| 商家 | `/merchant/` `/merchant/orders` `/merchant/dishes` `/merchant/reviews` `/merchant/settle` `/merchant/settle/export` | 工作台、评价回复与对账 |
 | 骑手 | `/rider/` `/rider/tasks` `/rider/task/<task_no>` `/rider/income` `/rider/shift` | 接单与收入 |
-| 后台 | `/admin/` `/admin/orders` `/admin/dispatch` `/admin/merchants` `/admin/certify` `/admin/after-sale` | 运营管理 |
+| 后台 | `/admin/` `/admin/orders` `/admin/dispatch` `/admin/merchants` `/admin/certify` `/admin/after-sale` `/admin/reviews` | 运营管理与评价治理 |
 
 ### JSON 接口
 
@@ -300,7 +311,7 @@ campus-food/
 python tests/test_smoke.py
 ```
 
-30 余项断言串起完整链路：登录 → 加购 → 下单（库存预占）→ 支付 → 重复回调幂等 → 商家接单 → 出餐 → 自动打包 → 骑手接单 → 批量取餐 → 取餐码校验（错误码被拒）→ 签收 → 超楼层/超限购拦截 → 后台六页可达 → 调度参数保存 → 人工退款 → 定时任务在无请求上下文下正常运行。
+46 项断言串起完整链路：登录 → 加购 → 下单（库存预占）→ 支付 → 重复回调幂等 → 商家接单 → 出餐 → 自动打包 → 骑手接单 → 批量取餐 → 取餐码校验（错误码被拒）→ 签收 → 超楼层/超限购拦截 → 后台七页可达 → 调度参数保存 → 人工退款 → 定时任务在无请求上下文下正常运行 → 评价提交/去重/评分聚合/商家回复/后台隐藏。
 
 最后一项专门覆盖定时任务：`log_action` 在后台线程里没有请求上下文，曾因此在每次轮询时抛 `RuntimeError`，现在已加 `has_request_context()` 兜底，并由这条断言守住。
 
@@ -309,14 +320,15 @@ python tests/test_smoke.py
 - 支付为模拟聚合通道，未接入真实微信/支付宝，回调协议按真实规范实现，替换商户号与验签即可
 - 三端是 H5，未打包微信小程序、未走平台审核
 - 未做峰值压测，8 倍日常流量（约 960 单/小时）下的表现未知
-- 认证照片、送达照片以文件名模拟，未接对象存储
+- 认证照片、送达照片、评价晒图以文件名字符串模拟，未接对象存储与真实上传
 - 无地图选点与骑手 GPS 轨迹，配送进度以状态与时间戳表达
 - 单进程单实例运行，未做多实例部署与分布式锁
 
 ## Roadmap
 
 - [x] MVP：学号认证、楼栋地址、点单支付、商家接单、骑手配送、取消退款售后
-- [ ] V1.1：拼单合并、优惠券、评价体系、会员卡
+- [x] R09 评价与商家评分：一单一评、标签与文字、商家回复、后台治理、评分实时聚合
+- [ ] V1.1：拼单合并、优惠券、会员卡
 - [ ] 真实支付通道接入（微信 JSAPI）与验签
 - [ ] 小程序端复用同一套 API
 - [ ] 对象存储接入，认证与签收照片落库
@@ -325,7 +337,7 @@ python tests/test_smoke.py
 ## 参与贡献
 
 1. Fork 本仓库并新建分支：`git checkout -b feat/your-feature`
-2. 提交前请跑一遍 `python tests/test_smoke.py`，保持 31 项全绿
+2. 提交前请跑一遍 `python tests/test_smoke.py`，保持 46 项全绿
 3. 涉及业务规则的改动，请在 PR 描述里说明对应的 PRD 条款或异常分支
 4. 提交信息建议 `feat: 新增拼单合并` / `fix: 修复波次超时重复打包`
 5. 发起 Pull Request

@@ -7,6 +7,7 @@
   <a class="chip {{ 'active' if status == 'pending_pay' }}" href="{{ url_for('student.orders', status='pending_pay') }}">待支付</a>
   <a class="chip {{ 'active' if status == 'paid,accepted,ready,delivering' }}" href="{{ url_for('student.orders', status='paid,accepted,ready,delivering') }}">进行中</a>
   <a class="chip {{ 'active' if status == 'signed' }}" href="{{ url_for('student.orders', status='signed') }}">已完成</a>
+  <a class="chip {{ 'active' if status == 'unreviewed' }}" href="{{ url_for('student.orders', status='unreviewed') }}">待评价</a>
   <a class="chip {{ 'active' if status == 'cancelled,refunded' }}" href="{{ url_for('student.orders', status='cancelled,refunded') }}">已取消</a>
 </div>
 
@@ -34,6 +35,7 @@
   <div class="row between" style="margin-top:6px;">
     <span class="muted">{{ o.created_at|dt }} · {{ o.building.name }}{% if o.delivery_type == 'pickup' %} 自提{% else %} {{ o.floor }}层{% endif %}</span>
     {% if o.status == 'pending_pay' %}<span class="btn sm">去支付</span>{% endif %}
+    {% if o.status == 'signed' and not o.review %}<span class="btn sm ghost">去评价</span>{% endif %}
     {% if o.is_late %}<span class="tag red">超时</span>{% endif %}
   </div>
 </a>

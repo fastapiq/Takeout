@@ -17,6 +17,7 @@
     <a href="{{ url_for('admin.merchants') }}" class="{{ 'active' if request.endpoint == 'admin.merchants' }}">🏪 <span class="txt">商家管理</span></a>
     <a href="{{ url_for('admin.certify_list') }}" class="{{ 'active' if request.endpoint == 'admin.certify_list' }}">🎓 <span class="txt">认证审核</span></a>
     <a href="{{ url_for('admin.after_sale') }}" class="{{ 'active' if request.endpoint == 'admin.after_sale' }}">🛠 <span class="txt">投诉售后</span></a>
+    <a href="{{ url_for('admin.reviews') }}" class="{{ 'active' if request.endpoint == 'admin.reviews' }}">⭐ <span class="txt">评价治理</span></a>
     <a href="{{ url_for('admin.notifications') }}">🔔 <span class="txt">消息中心</span>{% if unread %}<span class="tag red">{{ unread }}</span>{% endif %}</a>
     <div class="foot">
       <div>{{ current_user.name }}</div>

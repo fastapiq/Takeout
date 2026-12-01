@@ -80,6 +80,17 @@
 {% endif %}
 
 <div class="card">
+  <div class="row between">
+    <div class="strong">⭐ 店铺评分</div>
+    <a class="muted" href="{{ url_for('merchant.reviews') }}">全部评价 ›</a>
+  </div>
+  <div class="row between" style="margin-top:8px;">
+    <div><span style="font-size:24px;font-weight:700;color:var(--brand-dark);">{{ stats.rating if stats.rating_count else '—' }}</span><span class="muted"> / 5</span></div>
+    <div class="muted">{{ stats.rating_count }} 条评价{% if stats.unreplied %} · <span style="color:var(--red);">{{ stats.unreplied }} 条待回复</span>{% endif %}</div>
+  </div>
+</div>
+
+<div class="card">
   <div class="strong" style="margin-bottom:8px;">经营参数</div>
   <div class="row between muted"><span>营业时段</span><span>{{ shop.open_time }} – {{ shop.close_time }}</span></div>
   <div class="row between muted" style="margin-top:4px;"><span>每 10 分钟接单上限</span><span>{{ shop.slot_limit }} 单</span></div>
@@ -93,6 +104,7 @@
   <a class="active" href="{{ url_for('merchant.dashboard') }}"><span class="ico">📋</span>工作台</a>
   <a href="{{ url_for('merchant.orders') }}"><span class="ico">🧾</span>订单</a>
   <a href="{{ url_for('merchant.dishes') }}"><span class="ico">🍱</span>菜品</a>
+  <a href="{{ url_for('merchant.reviews') }}"><span class="ico">⭐</span>评价</a>
   <a href="{{ url_for('merchant.settle') }}"><span class="ico">💰</span>对账</a>
 </nav>
 {% endblock %}

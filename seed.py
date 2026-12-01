@@ -14,6 +14,7 @@ from app.models import (
     Order,
     OrderItem,
     PickupPoint,
+    Review,
     RiderScope,
     RiderShift,
     Shop,
@@ -227,6 +228,7 @@ def seed():
 
     # ---------------- 历史订单（用于看板与履约时长分布）
     dishes = Dish.query.all()
+    signed_orders = []
     for i in range(14):
         shop = merchants[i % len(merchants)]
         shop_dishes = [d for d in dishes if d.shop_id == shop.id][:2]
@@ -259,8 +261,41 @@ def seed():
         )
         db.session.add(order)
         db.session.flush()
+        signed_orders.append(order)
         for d in shop_dishes:
             db.session.add(OrderItem(order_id=order.id, dish_id=d.id, name=d.name, spec=d.spec, price=d.price, qty=1))
+
+    # ---------------- 历史评价（R09：让首页/店铺页/看板有真实评分）
+    review_samples = [
+        (5, "taste,portion,speed", "牛肉给得足，出餐也快，饭点二十分钟就送到楼下了", "谢谢认可，欢迎常来！"),
+        (5, "taste,pack", "汤汁没洒，包装很稳，味道和店里一样", "感谢支持，我们会继续把包装做好～"),
+        (4, "speed,price", "比食堂便宜一点，送得也快，就是分量稍小", "收到，已经在调整分量了"),
+        (4, "taste", "口味不错，下次想试试别的盖饭", None),
+        (5, "portion,speed", "四个人一起点的，一趟就送上来了，很方便", "谢谢同学，楼栋集中配送确实快"),
+        (3, "cold", "到的时候有点凉了，可能是等波次久了一点", "抱歉，高峰期我们会提前出餐"),
+        (4, "pack,price", "包装干净，价格实惠", None),
+        (5, "taste,portion", "川湘口味很正，辣度刚好", "多谢支持！"),
+        (2, "slow,cold", "等了快四十分钟，饭也凉了", "非常抱歉，当天骑手不足，已加派人力"),
+        (4, "taste,speed", "整体满意，汤稍微咸了点", None),
+        (5, "taste,portion,speed,pack", "第一次点就很惊喜，会回购", "感谢，欢迎再来～"),
+    ]
+    for idx, order in enumerate(signed_orders[: len(review_samples)]):
+        rating, tags, content, reply = review_samples[idx]
+        created = (order.signed_at or order.created_at) + timedelta(minutes=5 + idx * 2)
+        db.session.add(
+            Review(
+                order_id=order.id,
+                user_id=order.user_id,
+                shop_id=order.shop_id,
+                rider_id=None,
+                rating=rating,
+                tags=tags,
+                content=content,
+                reply=reply,
+                replied_at=created + timedelta(minutes=20) if reply else None,
+                created_at=created,
+            )
+        )
 
     # ---------------- 待处理场景（让三端一登录就有内容）
     # 1) 待接单
