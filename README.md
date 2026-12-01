@@ -125,8 +125,8 @@ pending_pay → paid → accepted → ready → delivering → signed
 ### 1. 获取代码
 
 ```bash
-git clone https://github.com/<your-name>/campus-food.git
-cd campus-food
+git clone https://github.com/fastapiq/Takeout.git
+cd Takeout
 ```
 
 ### 2. 安装依赖
